@@ -1,0 +1,16 @@
+[
+  {
+    "id": "gatech-omscs",
+    "name": "Georgia Institute of Technology",
+    "program": "Online MS in Computer Science",
+    "deadline": null,
+    "status": "not-started"
+  },
+  {
+    "id": "csu-online-mscs",
+    "name": "Colorado State University",
+    "program": "Online MS in Computer Science",
+    "deadline": null,
+    "status": "not-started"
+  }
+]

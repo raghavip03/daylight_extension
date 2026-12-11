@@ -1,0 +1,15 @@
+[
+  {
+    "id": "alg1-linear-eq-001",
+    "topic": "Algebra I",
+    "subtopic": "Two-step linear equations",
+    "difficulty": 1,
+    "concept": "Undo operations in reverse order: first remove the constant, then divide by the coefficient.",
+    "question": "Solve for x.",
+    "expression": "3x + 7 = 22",
+    "answer": "5",
+    "hint": "Subtract 7 from both sides first.",
+    "explanation": "Subtract 7 from both sides, then divide both sides by 3.",
+    "solutionSteps": ["3x + 7 = 22", "3x = 15", "x = 5"]
+  }
+]
