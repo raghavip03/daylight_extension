@@ -1,123 +1,96 @@
-import { useId, useState, type FormEvent } from 'react'
-import { Calculator, CircleCheck, Lightbulb } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+import { Calculator, CircleCheck } from 'lucide-react'
 import Card from '../../components/Card'
-import { checkAnswer, getCurrentLesson } from './mathEngine'
+import { useToday } from '../../hooks/useNow'
+import { useStorage } from '../../hooks/useStorage'
+import type { MathLesson } from '../../types'
+import { LESSONS } from './curriculum'
+import LessonPractice from './LessonPractice'
+import { completeLesson, initialProgress, resolveDailyLesson } from './mathEngine'
+import { MATH_PROGRESS_KEY } from './mathStore'
+import MathText from './MathText'
 import Tex from './Tex'
+import WorkedSolution from './WorkedSolution'
 
-type Feedback = 'idle' | 'empty' | 'correct' | 'incorrect'
+const INITIAL_PROGRESS = initialProgress(LESSONS)
 
-const lesson = getCurrentLesson()
+function LessonPrompt({ lesson, muted = false }: { lesson: MathLesson; muted?: boolean }) {
+  return (
+    <div className={muted ? 'opacity-70' : ''}>
+      <p className="text-xs tracking-wide text-ink-faint uppercase">{lesson.subtopic}</p>
+      {!muted && (
+        <p className="mt-2 text-sm text-ink-muted">
+          <MathText>{lesson.concept}</MathText>
+        </p>
+      )}
+      <p className="mt-3 text-ink">
+        <MathText>{lesson.question}</MathText>
+      </p>
+      {lesson.expression && (
+        <div className="mt-3 overflow-x-auto rounded-field border border-line bg-cream/60 px-4 py-4 text-center text-[1.3rem] text-ink">
+          <Tex display>{lesson.expression}</Tex>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function DailyMathCard() {
-  const [answer, setAnswer] = useState('')
-  const [feedback, setFeedback] = useState<Feedback>('idle')
-  const [showHint, setShowHint] = useState(false)
-  const inputId = useId()
-  const feedbackId = useId()
+  const today = useToday()
+  const [stored, setProgress, status] = useStorage(MATH_PROGRESS_KEY, INITIAL_PROGRESS)
+  const { daily, progress } = useMemo(() => resolveDailyLesson(stored, LESSONS, today), [stored, today])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!answer.trim()) {
-      setFeedback('empty')
-      return
+  // Save an advance (new day after a solved lesson). Resolving is idempotent,
+  // so several tabs doing this at once all write the same value.
+  useEffect(() => {
+    if (status === 'ready' && progress !== stored) {
+      setProgress((prev) => resolveDailyLesson(prev, LESSONS, today).progress)
     }
-    setFeedback(checkAnswer(answer, lesson.answer) ? 'correct' : 'incorrect')
-  }
+  }, [status, progress, stored, setProgress, today])
 
-  const solved = feedback === 'correct'
+  const aside =
+    daily.status === 'finished' ? null : (
+      <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-xs text-sage-deep">
+        {daily.lesson.topic} · {daily.position}/{daily.total}
+      </span>
+    )
 
   return (
-    <Card
-      title="Daily Math"
-      icon={Calculator}
-      aside={<span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-xs text-sage-deep">{lesson.topic}</span>}
-    >
-      <p className="text-xs tracking-wide text-ink-faint uppercase">{lesson.subtopic}</p>
-      <p className="mt-1.5 text-sm text-ink-muted">{lesson.question}</p>
-
-      {lesson.expression ? (
-        <div className="mt-3 rounded-field border border-line bg-cream/60 px-4 py-5 text-center text-[1.35rem] text-ink">
-          <Tex>{lesson.expression}</Tex>
+    <Card title="Daily Math" icon={Calculator} aside={status === 'ready' ? aside : null}>
+      {status === 'loading' ? null : daily.status === 'finished' ? (
+        <div className="flex flex-1 flex-col justify-center gap-2 text-center">
+          <CircleCheck aria-hidden="true" className="mx-auto size-6 text-sage" strokeWidth={1.5} />
+          <p className="text-ink">You've finished all {daily.total} lessons.</p>
+          <p className="text-sm text-ink-muted">More courses, Algebra II and beyond, are on the way.</p>
         </div>
-      ) : null}
-
-      <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-2" noValidate>
-        <label htmlFor={inputId} className="text-sm text-ink-muted">
-          Your answer
-        </label>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint"
-            >
-              <Tex>x =</Tex>
-            </span>
-            <input
-              id={inputId}
-              type="text"
-              inputMode="decimal"
-              value={answer}
-              onChange={(event) => {
-                setAnswer(event.target.value)
-                if (feedback !== 'idle') setFeedback('idle')
-              }}
-              autoComplete="off"
-              aria-describedby={feedbackId}
-              aria-invalid={feedback === 'incorrect'}
-              className={`field pl-12 ${solved ? 'border-sage' : ''} ${feedback === 'incorrect' ? 'border-clay/60' : ''}`}
-            />
-          </div>
-          <button
-            type="submit"
-            className="shrink-0 rounded-field bg-sage-deep px-4 text-sm font-medium text-white transition-colors hover:bg-ink"
-          >
-            Check
-          </button>
-        </div>
-
-        <p id={feedbackId} aria-live="polite" className="min-h-5 text-sm">
-          {feedback === 'correct' && (
-            <span className="inline-flex items-center gap-1.5 text-sage-deep">
+      ) : daily.status === 'completed-today' ? (
+        <>
+          <LessonPrompt lesson={daily.lesson} muted />
+          <div className="mt-4 rounded-field bg-sage-soft p-3 text-sage-deep" role="status">
+            <p className="flex items-center gap-1.5 font-medium">
               <CircleCheck aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Correct — nicely done.
-            </span>
-          )}
-          {feedback === 'incorrect' && (
-            <span className="text-clay">Not quite. Take another look and try again.</span>
-          )}
-          {feedback === 'empty' && <span className="text-ink-muted">Enter an answer first.</span>}
-        </p>
-      </form>
-
-      <div className="mt-auto pt-1 text-sm">
-        {solved ? (
-          <div className="rounded-field bg-sage-soft p-3 text-sage-deep">
-            <p>{lesson.explanation}</p>
-            {lesson.solutionSteps && lesson.solutionSteps.length > 0 ? (
-              <ol className="mt-2 flex flex-col gap-1 text-ink">
-                {lesson.solutionSteps.map((step, index) => (
-                  <li key={index} className="flex items-baseline gap-2">
-                    <span className="w-4 text-xs text-sage-deep">{index + 1}.</span>
-                    <Tex>{step}</Tex>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
+              Solved. Nicely done.
+            </p>
+            <div className="mt-2">
+              <WorkedSolution lesson={daily.lesson} />
+            </div>
           </div>
-        ) : lesson.hint && showHint ? (
-          <p className="rounded-field bg-cream p-3 text-ink-muted">{lesson.hint}</p>
-        ) : lesson.hint ? (
-          <button
-            type="button"
-            onClick={() => setShowHint(true)}
-            className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-ink-muted transition-colors hover:bg-sage-soft hover:text-sage-deep"
-          >
-            <Lightbulb aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            Show hint
-          </button>
-        ) : null}
-      </div>
+          <p className="mt-auto pt-4 text-sm text-ink-muted">
+            {daily.position < daily.total
+              ? 'Your next lesson unlocks tomorrow.'
+              : "That was the last lesson for now. More are on the way."}
+          </p>
+        </>
+      ) : (
+        <>
+          <LessonPrompt lesson={daily.lesson} />
+          <LessonPractice
+            key={daily.lesson.id}
+            lesson={daily.lesson}
+            onSolved={() => setProgress((prev) => completeLesson(prev, daily.lesson.id, today))}
+          />
+        </>
+      )}
     </Card>
   )
 }

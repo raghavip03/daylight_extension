@@ -56,7 +56,7 @@ A structured curriculum, not random problems:
 Each lesson has a topic, subtopic, difficulty, concept explanation, problem, expected
 answer, optional hint and step-by-step explanation, plus a completion status.
 
-#### Progression rules (Phase 3)
+#### Progression rules (implemented)
 
 - Show exactly **one** lesson per day.
 - An incomplete lesson stays visible on later days. It is never replaced.
@@ -66,6 +66,16 @@ answer, optional hint and step-by-step explanation, plus a completion status.
 - Reopening Chrome or opening more tabs never advances the curriculum.
 - Progress persists across browser sessions.
 - All day boundaries use the **local** calendar date, never UTC.
+
+#### Practice experience
+- Each lesson shows a short concept, the problem, and an answer box labelled with
+  what to type (for example `x =`), with an example of the expected format.
+- Feedback is specific where possible: "right but not factored yet", "check the
+  direction of the inequality", "there are 2 solutions in total".
+- A hint is always available. After two wrong answers, the full worked solution can be
+  revealed, but you still type the answer to finish, so the lesson is never skipped.
+- After solving, the card shows the worked solution and "Your next lesson unlocks tomorrow".
+- Progress is shown as "Algebra I · 6/33". This is position, not a streak.
 
 ### Google Search
 Search input with an icon. Enter or the button opens

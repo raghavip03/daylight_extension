@@ -26,13 +26,14 @@ Only checked items are implemented.
 - [x] Persist colleges. Edit existing entries (status, notes, URL, deadline).
 - [x] Sort colleges: upcoming deadlines first, then TBD, then passed
 
-## Phase 3: Structured math curriculum
+## Phase 3: Structured math curriculum ✅
 
-- [ ] Curriculum data for Algebra I first, then later courses
-- [ ] Progression engine following the rules in PRODUCT.md (one per day, no backlog, unlock next local day)
-- [ ] Persisted `MathProgress`
-- [ ] Answer validation for more answer formats (fractions, expressions)
-- [ ] Hints and step-by-step explanations for every lesson
+- [x] Algebra I curriculum (33 lessons), validated at startup
+- [x] Progression engine following the rules in PRODUCT.md (one per day, no backlog, unlock next local day)
+- [x] Persisted `MathProgress`
+- [x] Answer validation: numbers and fractions, solution sets, ordered pairs, inequalities, expressions with form rules
+- [x] Concept, hint and step-by-step explanation for every lesson
+- [ ] Later courses: Algebra II, Precalculus, Calculus I–III, Linear Algebra, Probability & Statistics
 
 ## Phase 4: AI task generation
 
@@ -50,7 +51,8 @@ Only checked items are implemented.
 
 ## Phase 6: Quality and polish
 
-- [ ] Unit tests for `mathEngine`, `utils/date` and storage
+- [ ] Unit tests for `mathEngine`, `answerCheck`, `expression`, `utils/date` and storage
+  (Phase 3 was verified with ad-hoc scripts; these should become a real test suite)
 - [ ] Component and interaction tests
 - [ ] Accessibility audit (screen reader pass, reduced motion)
 - [ ] Visual refinement and usability improvements

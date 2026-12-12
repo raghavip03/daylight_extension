@@ -1,15 +1,694 @@
 [
   {
-    "id": "alg1-linear-eq-001",
+    "id": "alg1-01-order-of-operations",
     "topic": "Algebra I",
-    "subtopic": "Two-step linear equations",
+    "subtopic": "Order of operations",
+    "difficulty": 1,
+    "concept": "Work in this order: parentheses, exponents, multiplication and division (left to right), then addition and subtraction (left to right).",
+    "question": "Evaluate.",
+    "expression": "3 + 4 \\times 2^2",
+    "answer": {
+      "kind": "number",
+      "value": "19"
+    },
+    "hint": "Start with the exponent: $2^2 = 4$.",
+    "explanation": "Exponent first, then multiply, then add.",
+    "solutionSteps": [
+      "3 + 4 \\times 2^2",
+      "= 3 + 4 \\times 4",
+      "= 3 + 16",
+      "= 19"
+    ]
+  },
+  {
+    "id": "alg1-02-evaluating-expressions",
+    "topic": "Algebra I",
+    "subtopic": "Evaluating expressions",
+    "difficulty": 1,
+    "concept": "To evaluate an expression, substitute the value for the variable. Wrap negative numbers in parentheses so the signs stay correct.",
+    "question": "Evaluate the expression when $x = -2$.",
+    "expression": "2x^2 - 3x + 1",
+    "answer": {
+      "kind": "number",
+      "value": "15"
+    },
+    "hint": "Put $(-2)$ wherever you see $x$. Note that $(-2)^2 = 4$.",
+    "explanation": "Substitute, then follow the order of operations.",
+    "solutionSteps": [
+      "2(-2)^2 - 3(-2) + 1",
+      "= 2(4) + 6 + 1",
+      "= 15"
+    ]
+  },
+  {
+    "id": "alg1-03-like-terms",
+    "topic": "Algebra I",
+    "subtopic": "Combining like terms",
+    "difficulty": 1,
+    "concept": "Like terms have the same variable raised to the same power. Add their coefficients, and combine the constants separately.",
+    "question": "Simplify.",
+    "expression": "4x + 3 - 2x + 5",
+    "answer": {
+      "kind": "expression",
+      "value": "2x + 8",
+      "form": "simplified"
+    },
+    "hint": "Group the $x$ terms together and the constants together.",
+    "explanation": "Combine $4x - 2x$ and $3 + 5$.",
+    "solutionSteps": [
+      "(4x - 2x) + (3 + 5)",
+      "= 2x + 8"
+    ]
+  },
+  {
+    "id": "alg1-04-distributive-property",
+    "topic": "Algebra I",
+    "subtopic": "Distributive property",
+    "difficulty": 1,
+    "concept": "$a(b + c) = ab + ac$: multiply the outside number by every term inside the parentheses.",
+    "question": "Expand.",
+    "expression": "-3(2x - 5)",
+    "answer": {
+      "kind": "expression",
+      "value": "-6x + 15",
+      "form": "expanded"
+    },
+    "hint": "Multiply $-3$ by each term inside. Watch the signs: $-3 \\times -5$ is positive.",
+    "explanation": "Distribute $-3$ to both terms.",
+    "solutionSteps": [
+      "-3(2x) + (-3)(-5)",
+      "= -6x + 15"
+    ]
+  },
+  {
+    "id": "alg1-05-one-step-equations",
+    "topic": "Algebra I",
+    "subtopic": "One-step equations",
+    "difficulty": 1,
+    "concept": "Solve an equation by undoing what was done to $x$. Whatever you do to one side, do to the other.",
+    "question": "Solve for $x$.",
+    "expression": "\\frac{x}{4} = 7",
+    "answer": {
+      "kind": "number",
+      "value": "28"
+    },
+    "answerLabel": "x =",
+    "hint": "$x$ is divided by 4. Undo that by multiplying both sides by 4.",
+    "explanation": "Multiply both sides by 4.",
+    "solutionSteps": [
+      "\\frac{x}{4} \\cdot 4 = 7 \\cdot 4",
+      "x = 28"
+    ]
+  },
+  {
+    "id": "alg1-06-two-step-equations",
+    "topic": "Algebra I",
+    "subtopic": "Two-step equations",
     "difficulty": 1,
     "concept": "Undo operations in reverse order: first remove the constant, then divide by the coefficient.",
-    "question": "Solve for x.",
+    "question": "Solve for $x$.",
     "expression": "3x + 7 = 22",
-    "answer": "5",
+    "answer": {
+      "kind": "number",
+      "value": "5"
+    },
+    "answerLabel": "x =",
     "hint": "Subtract 7 from both sides first.",
     "explanation": "Subtract 7 from both sides, then divide both sides by 3.",
-    "solutionSteps": ["3x + 7 = 22", "3x = 15", "x = 5"]
+    "solutionSteps": [
+      "3x + 7 = 22",
+      "3x = 15",
+      "x = 5"
+    ]
+  },
+  {
+    "id": "alg1-07-multi-step-equations",
+    "topic": "Algebra I",
+    "subtopic": "Multi-step equations",
+    "difficulty": 1,
+    "concept": "Simplify each side first (distribute and combine like terms), then solve as a two-step equation.",
+    "question": "Solve for $x$.",
+    "expression": "2(x - 3) + 4 = 10",
+    "answer": {
+      "kind": "number",
+      "value": "6"
+    },
+    "answerLabel": "x =",
+    "hint": "Distribute the 2 first, then combine the constants.",
+    "explanation": "Distribute, combine like terms, then isolate $x$.",
+    "solutionSteps": [
+      "2x - 6 + 4 = 10",
+      "2x - 2 = 10",
+      "2x = 12",
+      "x = 6"
+    ]
+  },
+  {
+    "id": "alg1-08-variables-both-sides",
+    "topic": "Algebra I",
+    "subtopic": "Variables on both sides",
+    "difficulty": 1,
+    "concept": "Move all the $x$ terms to one side and the constants to the other, then solve.",
+    "question": "Solve for $x$.",
+    "expression": "5x - 4 = 2x + 11",
+    "answer": {
+      "kind": "number",
+      "value": "5"
+    },
+    "answerLabel": "x =",
+    "hint": "Subtract $2x$ from both sides to collect the $x$ terms on the left.",
+    "explanation": "Collect $x$ terms, then constants, then divide.",
+    "solutionSteps": [
+      "3x - 4 = 11",
+      "3x = 15",
+      "x = 5"
+    ]
+  },
+  {
+    "id": "alg1-09-equations-with-fractions",
+    "topic": "Algebra I",
+    "subtopic": "Equations with fractions",
+    "difficulty": 1,
+    "concept": "Multiply every term by the least common denominator (LCD) to clear the fractions, then solve normally.",
+    "question": "Solve for $x$.",
+    "expression": "\\frac{x}{3} + \\frac{1}{2} = \\frac{5}{6}",
+    "answer": {
+      "kind": "number",
+      "value": "1"
+    },
+    "answerLabel": "x =",
+    "hint": "The LCD of 3, 2 and 6 is 6. Multiply every term by 6.",
+    "explanation": "Clear the fractions with the LCD, then solve.",
+    "solutionSteps": [
+      "6 \\cdot \\frac{x}{3} + 6 \\cdot \\frac{1}{2} = 6 \\cdot \\frac{5}{6}",
+      "2x + 3 = 5",
+      "2x = 2",
+      "x = 1"
+    ]
+  },
+  {
+    "id": "alg1-10-literal-equations",
+    "topic": "Algebra I",
+    "subtopic": "Solving for a variable",
+    "difficulty": 2,
+    "concept": "A literal equation has several variables. Isolate the one you want, treating the others like numbers.",
+    "question": "Solve for $y$.",
+    "expression": "2x + 3y = 12",
+    "answer": {
+      "kind": "expression",
+      "value": "(12 - 2x)/3"
+    },
+    "answerLabel": "y =",
+    "hint": "Move the $2x$ term to the right side, then divide everything by 3.",
+    "explanation": "Isolate $3y$, then divide by 3. Both $\\frac{12 - 2x}{3}$ and $4 - \\frac{2}{3}x$ are correct.",
+    "solutionSteps": [
+      "3y = 12 - 2x",
+      "y = \\frac{12 - 2x}{3}",
+      "y = 4 - \\frac{2}{3}x"
+    ]
+  },
+  {
+    "id": "alg1-11-word-problems",
+    "topic": "Algebra I",
+    "subtopic": "Writing equations from words",
+    "difficulty": 2,
+    "concept": "Translate words into an equation: name the unknown, write the equation, then solve.",
+    "question": "A phone plan costs 20 dollars a month plus 10 cents per text. This month's bill is 32.50 dollars. How many texts were sent?",
+    "answer": {
+      "kind": "number",
+      "value": "125"
+    },
+    "answerLabel": "t =",
+    "hint": "Let $t$ be the number of texts. Then $20 + 0.10t = 32.50$.",
+    "explanation": "Write the equation, subtract the fixed cost, then divide by the cost per text.",
+    "solutionSteps": [
+      "20 + 0.10t = 32.50",
+      "0.10t = 12.50",
+      "t = 125"
+    ]
+  },
+  {
+    "id": "alg1-12-inequalities",
+    "topic": "Algebra I",
+    "subtopic": "Linear inequalities",
+    "difficulty": 2,
+    "concept": "Solve inequalities like equations, but flip the inequality sign whenever you multiply or divide by a negative number.",
+    "question": "Solve the inequality.",
+    "expression": "-2x + 5 > 11",
+    "answer": {
+      "kind": "inequality",
+      "value": "x < -3"
+    },
+    "hint": "After subtracting 5, you'll divide by $-2$, so the sign flips.",
+    "explanation": "Subtract 5, then divide by $-2$ and flip the sign.",
+    "solutionSteps": [
+      "-2x + 5 > 11",
+      "-2x > 6",
+      "x < -3"
+    ]
+  },
+  {
+    "id": "alg1-13-absolute-value",
+    "topic": "Algebra I",
+    "subtopic": "Absolute value equations",
+    "difficulty": 2,
+    "concept": "$|A| = 7$ means $A = 7$ or $A = -7$, so these equations usually have two solutions.",
+    "question": "Solve for $x$. Give every solution.",
+    "expression": "|x - 3| = 7",
+    "answer": {
+      "kind": "set",
+      "values": [
+        "10",
+        "-4"
+      ]
+    },
+    "answerLabel": "x =",
+    "hint": "Solve $x - 3 = 7$ and $x - 3 = -7$ separately.",
+    "explanation": "Split into two equations and solve each one.",
+    "solutionSteps": [
+      "x - 3 = 7 \\quad\\text{or}\\quad x - 3 = -7",
+      "x = 10 \\quad\\text{or}\\quad x = -4"
+    ]
+  },
+  {
+    "id": "alg1-14-slope",
+    "topic": "Algebra I",
+    "subtopic": "Slope",
+    "difficulty": 2,
+    "concept": "Slope measures steepness: $m = \\frac{y_2 - y_1}{x_2 - x_1}$, the change in $y$ divided by the change in $x$.",
+    "question": "Find the slope of the line through these two points.",
+    "expression": "(2,\\ 3) \\text{ and } (6,\\ 11)",
+    "answer": {
+      "kind": "number",
+      "value": "2"
+    },
+    "answerLabel": "m =",
+    "hint": "Change in $y$: $11 - 3$. Change in $x$: $6 - 2$.",
+    "explanation": "Divide the change in $y$ by the change in $x$.",
+    "solutionSteps": [
+      "m = \\frac{11 - 3}{6 - 2}",
+      "= \\frac{8}{4}",
+      "= 2"
+    ]
+  },
+  {
+    "id": "alg1-15-slope-intercept",
+    "topic": "Algebra I",
+    "subtopic": "Slope-intercept form",
+    "difficulty": 2,
+    "concept": "In $y = mx + b$, $m$ is the slope and $b$ is the $y$-intercept, where the line crosses the $y$-axis.",
+    "question": "Write the equation of the line with slope $3$ and $y$-intercept $-2$.",
+    "answer": {
+      "kind": "expression",
+      "value": "3x - 2",
+      "form": "simplified"
+    },
+    "answerLabel": "y =",
+    "hint": "Substitute $m = 3$ and $b = -2$ into $y = mx + b$.",
+    "explanation": "Plug the slope and intercept into $y = mx + b$.",
+    "solutionSteps": [
+      "y = mx + b",
+      "y = 3x + (-2)",
+      "y = 3x - 2"
+    ]
+  },
+  {
+    "id": "alg1-16-line-through-two-points",
+    "topic": "Algebra I",
+    "subtopic": "Line through two points",
+    "difficulty": 2,
+    "concept": "To find a line from two points, first find the slope, then use one point to solve for $b$ in $y = mx + b$.",
+    "question": "Write the equation of the line through $(1, 4)$ and $(3, 10)$.",
+    "answer": {
+      "kind": "expression",
+      "value": "3x + 1",
+      "form": "simplified"
+    },
+    "answerLabel": "y =",
+    "hint": "The slope is $\\frac{10 - 4}{3 - 1} = 3$. Then solve $4 = 3(1) + b$.",
+    "explanation": "Find the slope, then the intercept.",
+    "solutionSteps": [
+      "m = \\frac{10 - 4}{3 - 1} = 3",
+      "4 = 3(1) + b \\Rightarrow b = 1",
+      "y = 3x + 1"
+    ]
+  },
+  {
+    "id": "alg1-17-intercepts",
+    "topic": "Algebra I",
+    "subtopic": "Intercepts",
+    "difficulty": 2,
+    "concept": "The $x$-intercept is where a line crosses the $x$-axis. Every point on the $x$-axis has $y = 0$.",
+    "question": "Find the $x$-intercept of the line.",
+    "expression": "2x + 5y = 20",
+    "answer": {
+      "kind": "number",
+      "value": "10"
+    },
+    "answerLabel": "x =",
+    "hint": "Set $y = 0$ and solve for $x$.",
+    "explanation": "Substitute $y = 0$, then solve.",
+    "solutionSteps": [
+      "2x + 5(0) = 20",
+      "2x = 20",
+      "x = 10"
+    ]
+  },
+  {
+    "id": "alg1-18-function-notation",
+    "topic": "Algebra I",
+    "subtopic": "Function notation",
+    "difficulty": 2,
+    "concept": "$f(x)$ names a rule. $f(-3)$ means: replace every $x$ in the rule with $-3$.",
+    "question": "Find $f(-3)$.",
+    "expression": "f(x) = x^2 - 4x",
+    "answer": {
+      "kind": "number",
+      "value": "21"
+    },
+    "answerLabel": "f(-3) =",
+    "hint": "$(-3)^2 = 9$, and $-4 \\times (-3) = 12$.",
+    "explanation": "Substitute $-3$ for $x$ and simplify.",
+    "solutionSteps": [
+      "f(-3) = (-3)^2 - 4(-3)",
+      "= 9 + 12",
+      "= 21"
+    ]
+  },
+  {
+    "id": "alg1-19-systems-substitution",
+    "topic": "Algebra I",
+    "subtopic": "Systems: substitution",
+    "difficulty": 2,
+    "concept": "Substitution: when one equation already says what a variable equals, replace that variable in the other equation.",
+    "question": "Solve the system. Give your answer as $(x, y)$.",
+    "expression": "\\begin{cases} y = 2x + 1 \\\\ 3x + y = 11 \\end{cases}",
+    "answer": {
+      "kind": "pair",
+      "values": [
+        "2",
+        "5"
+      ]
+    },
+    "hint": "Replace $y$ in the second equation: $3x + (2x + 1) = 11$.",
+    "explanation": "Substitute, solve for $x$, then find $y$.",
+    "solutionSteps": [
+      "3x + (2x + 1) = 11",
+      "5x + 1 = 11 \\Rightarrow x = 2",
+      "y = 2(2) + 1 = 5",
+      "(x, y) = (2, 5)"
+    ]
+  },
+  {
+    "id": "alg1-20-systems-elimination",
+    "topic": "Algebra I",
+    "subtopic": "Systems: elimination",
+    "difficulty": 2,
+    "concept": "Elimination: add or subtract the equations so that one variable cancels out.",
+    "question": "Solve the system. Give your answer as $(x, y)$.",
+    "expression": "\\begin{cases} 2x + 3y = 12 \\\\ 2x - y = 4 \\end{cases}",
+    "answer": {
+      "kind": "pair",
+      "values": [
+        "3",
+        "2"
+      ]
+    },
+    "hint": "Subtract the second equation from the first. The $2x$ terms cancel.",
+    "explanation": "Eliminate $x$, solve for $y$, then substitute back.",
+    "solutionSteps": [
+      "(2x + 3y) - (2x - y) = 12 - 4",
+      "4y = 8 \\Rightarrow y = 2",
+      "2x - 2 = 4 \\Rightarrow x = 3",
+      "(x, y) = (3, 2)"
+    ]
+  },
+  {
+    "id": "alg1-21-exponent-rules",
+    "topic": "Algebra I",
+    "subtopic": "Exponent rules",
+    "difficulty": 2,
+    "concept": "Power of a power: multiply the exponents, $(x^a)^b = x^{ab}$. Multiplying the same base: add the exponents, $x^a \\cdot x^b = x^{a+b}$.",
+    "question": "Simplify. Type exponents with ^, for example x^5.",
+    "expression": "(x^3)^2 \\cdot x^4",
+    "answer": {
+      "kind": "expression",
+      "value": "x^10",
+      "form": "simplified"
+    },
+    "hint": "First, $(x^3)^2 = x^6$.",
+    "explanation": "Apply the power rule, then the product rule.",
+    "solutionSteps": [
+      "(x^3)^2 \\cdot x^4 = x^6 \\cdot x^4",
+      "= x^{10}"
+    ]
+  },
+  {
+    "id": "alg1-22-zero-negative-exponents",
+    "topic": "Algebra I",
+    "subtopic": "Zero and negative exponents",
+    "difficulty": 2,
+    "concept": "$a^{-n} = \\frac{1}{a^n}$, and $a^0 = 1$ for any nonzero $a$.",
+    "question": "Evaluate.",
+    "expression": "2^{-3} \\cdot 4^2 + 7^0",
+    "answer": {
+      "kind": "number",
+      "value": "3"
+    },
+    "hint": "$2^{-3} = \\frac{1}{8}$ and $7^0 = 1$.",
+    "explanation": "Rewrite the negative and zero exponents, then compute.",
+    "solutionSteps": [
+      "\\frac{1}{8} \\cdot 16 + 1",
+      "= 2 + 1",
+      "= 3"
+    ]
+  },
+  {
+    "id": "alg1-23-scientific-notation",
+    "topic": "Algebra I",
+    "subtopic": "Scientific notation",
+    "difficulty": 2,
+    "concept": "To multiply numbers in scientific notation, multiply the leading numbers and add the powers of 10.",
+    "question": "Multiply. Give the answer as an ordinary number.",
+    "expression": "(3 \\times 10^4)(2 \\times 10^{-2})",
+    "answer": {
+      "kind": "number",
+      "value": "600"
+    },
+    "hint": "$3 \\times 2 = 6$ and $10^4 \\times 10^{-2} = 10^2$.",
+    "explanation": "Group the numbers and the powers of 10.",
+    "solutionSteps": [
+      "(3 \\times 2)(10^4 \\times 10^{-2})",
+      "= 6 \\times 10^2",
+      "= 600"
+    ]
+  },
+  {
+    "id": "alg1-24-adding-subtracting-polynomials",
+    "topic": "Algebra I",
+    "subtopic": "Adding and subtracting polynomials",
+    "difficulty": 2,
+    "concept": "Subtracting a polynomial means subtracting every term: distribute the minus sign, then combine like terms.",
+    "question": "Simplify.",
+    "expression": "(3x^2 + 2x - 5) - (x^2 - 4x + 1)",
+    "answer": {
+      "kind": "expression",
+      "value": "2x^2 + 6x - 6",
+      "form": "expanded"
+    },
+    "hint": "$-(x^2 - 4x + 1) = -x^2 + 4x - 1$.",
+    "explanation": "Distribute the minus sign, then combine like terms.",
+    "solutionSteps": [
+      "3x^2 + 2x - 5 - x^2 + 4x - 1",
+      "= 2x^2 + 6x - 6"
+    ]
+  },
+  {
+    "id": "alg1-25-multiplying-binomials",
+    "topic": "Algebra I",
+    "subtopic": "Multiplying binomials",
+    "difficulty": 2,
+    "concept": "Multiply every term in the first binomial by every term in the second. FOIL: first, outer, inner, last.",
+    "question": "Expand and simplify.",
+    "expression": "(x + 4)(x - 3)",
+    "answer": {
+      "kind": "expression",
+      "value": "x^2 + x - 12",
+      "form": "expanded"
+    },
+    "hint": "First $x \\cdot x$, outer $x \\cdot (-3)$, inner $4 \\cdot x$, last $4 \\cdot (-3)$.",
+    "explanation": "Use FOIL, then combine the middle terms.",
+    "solutionSteps": [
+      "x^2 - 3x + 4x - 12",
+      "= x^2 + x - 12"
+    ]
+  },
+  {
+    "id": "alg1-26-factoring-gcf",
+    "topic": "Algebra I",
+    "subtopic": "Factoring out the GCF",
+    "difficulty": 3,
+    "concept": "Factoring reverses distributing. Start by pulling out the greatest common factor (GCF) of all the terms.",
+    "question": "Factor completely.",
+    "expression": "6x^2 + 9x",
+    "answer": {
+      "kind": "expression",
+      "value": "3x(2x + 3)",
+      "form": "factored"
+    },
+    "hint": "Both terms are divisible by $3$ and by $x$.",
+    "explanation": "Pull out the GCF, $3x$.",
+    "solutionSteps": [
+      "6x^2 + 9x = 3x \\cdot 2x + 3x \\cdot 3",
+      "= 3x(2x + 3)"
+    ]
+  },
+  {
+    "id": "alg1-27-factoring-trinomials",
+    "topic": "Algebra I",
+    "subtopic": "Factoring trinomials",
+    "difficulty": 3,
+    "concept": "To factor $x^2 + bx + c$, find two numbers that multiply to $c$ and add to $b$.",
+    "question": "Factor.",
+    "expression": "x^2 + 7x + 12",
+    "answer": {
+      "kind": "expression",
+      "value": "(x + 3)(x + 4)",
+      "form": "factored"
+    },
+    "hint": "Which two numbers multiply to 12 and add to 7?",
+    "explanation": "Find the pair $3$ and $4$, then write the two binomials.",
+    "solutionSteps": [
+      "3 \\times 4 = 12, \\quad 3 + 4 = 7",
+      "x^2 + 7x + 12 = (x + 3)(x + 4)"
+    ]
+  },
+  {
+    "id": "alg1-28-difference-of-squares",
+    "topic": "Algebra I",
+    "subtopic": "Difference of squares",
+    "difficulty": 3,
+    "concept": "$a^2 - b^2 = (a - b)(a + b)$.",
+    "question": "Factor.",
+    "expression": "x^2 - 49",
+    "answer": {
+      "kind": "expression",
+      "value": "(x - 7)(x + 7)",
+      "form": "factored"
+    },
+    "hint": "$49 = 7^2$.",
+    "explanation": "Recognize both terms as perfect squares.",
+    "solutionSteps": [
+      "x^2 - 49 = x^2 - 7^2",
+      "= (x - 7)(x + 7)"
+    ]
+  },
+  {
+    "id": "alg1-29-solving-by-factoring",
+    "topic": "Algebra I",
+    "subtopic": "Solving quadratics by factoring",
+    "difficulty": 3,
+    "concept": "Zero product property: if a product equals zero, at least one of its factors must be zero.",
+    "question": "Solve for $x$. Give every solution.",
+    "expression": "x^2 - 5x + 6 = 0",
+    "answer": {
+      "kind": "set",
+      "values": [
+        "2",
+        "3"
+      ]
+    },
+    "answerLabel": "x =",
+    "hint": "Factor first: find two numbers that multiply to $6$ and add to $-5$.",
+    "explanation": "Factor, then set each factor equal to zero.",
+    "solutionSteps": [
+      "(x - 2)(x - 3) = 0",
+      "x - 2 = 0 \\quad\\text{or}\\quad x - 3 = 0",
+      "x = 2 \\quad\\text{or}\\quad x = 3"
+    ]
+  },
+  {
+    "id": "alg1-30-quadratic-formula",
+    "topic": "Algebra I",
+    "subtopic": "The quadratic formula",
+    "difficulty": 3,
+    "concept": "For $ax^2 + bx + c = 0$, the solutions are $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.",
+    "question": "Solve for $x$. Give every solution.",
+    "expression": "2x^2 + 3x - 2 = 0",
+    "answer": {
+      "kind": "set",
+      "values": [
+        "1/2",
+        "-2"
+      ]
+    },
+    "answerLabel": "x =",
+    "hint": "Here $a = 2$, $b = 3$ and $c = -2$, so $b^2 - 4ac = 9 + 16 = 25$.",
+    "explanation": "Substitute $a$, $b$ and $c$ into the formula, then take the $+$ and $-$ cases.",
+    "solutionSteps": [
+      "x = \\frac{-3 \\pm \\sqrt{3^2 - 4(2)(-2)}}{2(2)}",
+      "= \\frac{-3 \\pm \\sqrt{25}}{4} = \\frac{-3 \\pm 5}{4}",
+      "x = \\frac{1}{2} \\quad\\text{or}\\quad x = -2"
+    ]
+  },
+  {
+    "id": "alg1-31-discriminant",
+    "topic": "Algebra I",
+    "subtopic": "The discriminant",
+    "difficulty": 3,
+    "concept": "The discriminant $b^2 - 4ac$ tells you how many real solutions a quadratic has: positive means 2, zero means 1, negative means 0.",
+    "question": "How many real solutions does this equation have?",
+    "expression": "x^2 + 4x + 5 = 0",
+    "answer": {
+      "kind": "number",
+      "value": "0"
+    },
+    "hint": "Compute $b^2 - 4ac$ with $a = 1$, $b = 4$ and $c = 5$.",
+    "explanation": "A negative discriminant means no real solutions.",
+    "solutionSteps": [
+      "b^2 - 4ac = 16 - 20 = -4",
+      "-4 < 0 \\Rightarrow \\text{no real solutions}"
+    ]
+  },
+  {
+    "id": "alg1-32-simplifying-radicals",
+    "topic": "Algebra I",
+    "subtopic": "Simplifying square roots",
+    "difficulty": 3,
+    "concept": "Pull perfect-square factors out of a root: $\\sqrt{ab} = \\sqrt{a}\\sqrt{b}$.",
+    "question": "Write $\\sqrt{72}$ in the form $a\\sqrt{2}$. What is $a$?",
+    "expression": "\\sqrt{72} = a\\sqrt{2}",
+    "answer": {
+      "kind": "number",
+      "value": "6"
+    },
+    "answerLabel": "a =",
+    "hint": "$72 = 36 \\times 2$, and $36$ is a perfect square.",
+    "explanation": "Split off the largest perfect-square factor.",
+    "solutionSteps": [
+      "\\sqrt{72} = \\sqrt{36 \\times 2}",
+      "= \\sqrt{36}\\,\\sqrt{2}",
+      "= 6\\sqrt{2}"
+    ]
+  },
+  {
+    "id": "alg1-33-exponential-growth",
+    "topic": "Algebra I",
+    "subtopic": "Exponential growth",
+    "difficulty": 3,
+    "concept": "Exponential growth multiplies by the same factor each period. Doubling every $d$ years: $P = P_0 \\cdot 2^{t/d}$.",
+    "question": "A population of 500 doubles every 3 years. What is the population after 9 years?",
+    "answer": {
+      "kind": "number",
+      "value": "4000"
+    },
+    "answerLabel": "P =",
+    "hint": "9 years is 3 doubling periods.",
+    "explanation": "Count the doubling periods, then multiply.",
+    "solutionSteps": [
+      "P = 500 \\cdot 2^{9/3}",
+      "= 500 \\cdot 2^3",
+      "= 500 \\cdot 8 = 4000"
+    ]
   }
 ]

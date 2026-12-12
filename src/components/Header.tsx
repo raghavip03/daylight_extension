@@ -1,20 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useNow } from '../hooks/useNow'
 import { formatLongDate, getGreeting } from '../utils/date'
 
 const NAME = 'Raghavi'
 
-/** Re-renders once a minute so a tab left open overnight stays accurate. */
-function useCurrentTime(intervalMs = 60_000): Date {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), intervalMs)
-    return () => window.clearInterval(id)
-  }, [intervalMs])
-  return now
-}
-
 export default function Header() {
-  const now = useCurrentTime()
+  const now = useNow()
 
   return (
     <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

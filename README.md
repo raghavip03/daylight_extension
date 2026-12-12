@@ -72,15 +72,20 @@ src/
   features/
     companies/CompaniesCard.tsx, CompanyRow.tsx, companiesStore.ts
     colleges/CollegesCard.tsx, CollegeForm.tsx, collegesStore.ts
-    math/DailyMathCard.tsx
-    math/mathEngine.ts         Lesson lookup + answer checking (no UI)
-    math/Tex.tsx               KaTeX rendering component
+    math/DailyMathCard.tsx     Container: progress + today's lesson
+    math/LessonPractice.tsx    Answer form, hint, worked solution
+    math/mathEngine.ts         Daily progression (pure)
+    math/answerCheck.ts        Answer checking by type and form
+    math/expression.ts         Safe expression parser/evaluator
+    math/curriculum.ts         Loads and validates curriculum.json
+    math/Tex.tsx, MathText.tsx, WorkedSolution.tsx
     ai-task/AITaskCard.tsx
   data/
     colleges.json              Initial programs (deadlines unknown → null)
-    curriculum.json            Math lessons (one sample lesson in Phase 1)
+    curriculum.json            Math lessons (Algebra I, 33 lessons)
   services/storage.ts          chrome.storage.local / localStorage, versioning, validation
   hooks/useStorage.ts          Persistent React state with cross-tab sync
+  hooks/useNow.ts              Current time / local date, refreshed each minute
   types/index.ts               Shared domain models
   utils/validate.ts            Runtime guards + safe URL normalisation
   utils/date.ts                Local-calendar date helpers
@@ -91,7 +96,7 @@ CLAUDE.md                      Points to AGENTS.md
 .github/copilot-instructions.md
 ```
 
-## Current status: Phase 2 complete
+## Current status: Phase 3 complete
 
 Implemented:
 
@@ -103,15 +108,20 @@ Implemented:
   status, application link, notes), sorted by nearest deadline. **Saved.**
 - Persistence: `chrome.storage.local` in the extension, `localStorage` under `npm run dev`.
   Open tabs stay in sync.
-- Daily Math: sample Algebra I problem (`3x + 7 = 22`) typeset with KaTeX, with answer check,
-  hint and typeset solution steps
+- Daily Math: a 33-lesson Algebra I curriculum, one lesson a day. Unsolved lessons carry over
+  with no backlog, and the next one unlocks the day after you solve one. Answers can be
+  numbers, fractions, solution sets, ordered pairs, inequalities or expressions, with form
+  checks for factoring and expanding. Every lesson has a hint and worked steps. **Saved.**
 - Google search: Enter or button, encoded query, ignores empty input
 - Task of the Day: static sample task with Mark as complete
 
 ## Known limitations
 
-- **Math answers and task completion are not saved yet.** They reset on reload. These
-  arrive with the math curriculum (Phase 3) and task generation (Phase 4).
+- **Task of the Day completion is not saved yet.** It resets on reload. It arrives with
+  task generation (Phase 4).
+- Only Algebra I exists so far. After lesson 33 the card says more courses are coming.
+- The "simplified" and "factored" checks are heuristics, so some partially simplified or
+  partially factored answers are accepted.
 - Data saved under `npm run dev` (localStorage on `localhost`) is separate from the
   extension's data (`chrome.storage.local`).
 - Removing the extension deletes its saved data. There is no export or backup yet.
@@ -122,5 +132,5 @@ Implemented:
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next: structured math curriculum (Phase 3), FastAPI + LLM task generation (Phase 4),
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next: FastAPI + LLM task generation (Phase 4),
 personalization (Phase 5), then testing and polish (Phase 6).

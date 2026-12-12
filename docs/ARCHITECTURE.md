@@ -18,9 +18,15 @@ no persistence.
 | `src/components/Card.tsx` | Shared card shell (labelled `<section>`, icon and heading). |
 | `src/features/companies/` | `CompaniesCard` (list), `CompanyRow` (name, expandable careers URL and status), `companiesStore.ts` (storage key, validation, defaults). |
 | `src/features/colleges/` | `CollegesCard` (list, sorted by deadline), `CollegeForm` (add and edit), `collegesStore.ts` (storage key, validation, seed data, `sortByDeadline`, status labels). |
-| `src/features/math/DailyMathCard.tsx` | Math UI only. |
-| `src/features/math/mathEngine.ts` | Lesson selection and answer checking. Pure logic, no React. |
-| `src/features/math/Tex.tsx` | Renders LaTeX with KaTeX (`throwOnError: false`, includes MathML for screen readers). |
+| `src/features/math/DailyMathCard.tsx` | Container: loads progress, resolves today's lesson, and shows the active, solved-today or finished view. |
+| `src/features/math/LessonPractice.tsx` | Answer form, feedback, hint, and the worked solution offered after 2 wrong answers. |
+| `src/features/math/WorkedSolution.tsx`, `MathText.tsx`, `Tex.tsx` | KaTeX rendering. `MathText` renders inline `$…$` inside text. |
+| `src/features/math/mathEngine.ts` | Daily progression. Pure functions, no React or storage. |
+| `src/features/math/answerCheck.ts` | Checks answers by type (number, set, pair, expression, inequality) and form. |
+| `src/features/math/expression.ts` | Safe expression parser and evaluator, no `eval`. |
+| `src/features/math/curriculum.ts` | Loads and validates `data/curriculum.json`. |
+| `src/features/math/mathStore.ts` | `mathProgress` storage key and validator. |
+| `src/hooks/useNow.ts` | `useNow` / `useToday`, refreshed every minute so the date rolls over at local midnight. |
 | `src/features/ai-task/` | Task of the Day UI. |
 | `src/data/*.json` | Static seed data. |
 | `src/types/index.ts` | Shared domain models. |
@@ -54,9 +60,11 @@ Changes from the original proposal:
 
 - `COMPANY_STATUSES` and `COLLEGE_STATUSES` are exported `as const` arrays, and the
   status types derive from them so validators and dropdowns share one list.
-- `MathLesson` gained two optional LaTeX fields. `expression` is the math to typeset,
-  so `question` is now just the plain-text instruction ("Solve for x."). `solutionSteps`
-  holds the worked steps, shown one per line once the lesson is solved.
+- `MathLesson.answer` is a typed `LessonAnswer` instead of a string:
+  `number | set | pair | expression (form?: simplified, expanded or factored) | inequality`.
+- `MathLesson` also has `expression` (LaTeX to typeset), `answerLabel` (LaTeX before the
+  input, e.g. `x =`) and `solutionSteps` (LaTeX lines). `hint` and `solutionSteps` are
+  required. `question`, `concept`, `hint` and `explanation` may contain inline `$…$` math.
 
 All "date" fields (`deadline`, `lastCompletedDate`, `createdDate`, `completedDate`) are
 **local calendar date keys** in `YYYY-MM-DD` format, produced by `toLocalDateKey`.
@@ -122,13 +130,52 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
 | `companies` (v1) | `features/companies/companiesStore.ts` | five empty entries |
 | `colleges` (v1) | `features/colleges/collegesStore.ts` | `data/colleges.json` (validated at startup) |
 
-Planned later: `mathProgress` (Phase 3), `currentTask` and `taskHistory` (Phase 4/5), `preferences`.
+| `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed |
+
+Planned later: `currentTask` and `taskHistory` (Phase 4/5), `preferences`.
 Validators use the small guards in `utils/validate.ts`. No schema library is needed.
 
 ### URLs
 User-entered URLs (`careersUrl`, `applicationUrl`) are only rendered as links after
 `toSafeUrl` accepts them. It allows http(s) URLs with a dotted host and adds `https://`
 when the scheme is missing. Anything else, including `javascript:`, is never linked.
+
+## Daily math (Phase 3)
+
+### Curriculum
+`src/data/curriculum.json` is an ordered list of lessons. Phase 3 ships Algebra I with
+33 lessons. Later courses are appended in order: Algebra II → Precalculus → Calculus I–III
+→ Linear Algebra → Probability & Statistics. Progress is keyed by lesson **id**, so ids
+must never change. Inserting or reordering lessons is safe.
+
+`curriculum.ts` validates every lesson at startup. It also confirms each lesson accepts
+its own canonical answer. A bad lesson is logged with `console.error` and skipped rather
+than crashing the dashboard.
+
+### Progression (`mathEngine.ts`)
+`resolveDailyLesson(progress, lessons, today)` returns `active`, `completed-today` or `finished`:
+
+1. If the current lesson isn't solved → show it (any number of days later; no backlog).
+2. If it was solved today, or the clock now reads earlier → show the solved view.
+3. If it was solved on an earlier day → advance to the next unsolved lesson, **one** step.
+
+It returns the same object when nothing changes. Advancing is idempotent, so any number
+of tabs can resolve and save at once. `completeLesson` only accepts the current lesson.
+The card saves an advance in an effect, and nothing is written until the first answer.
+
+### Answer checking (`answerCheck.ts`, `expression.ts`)
+- A recursive-descent parser handles numbers, single-letter variables, `+ - * / ^`,
+  parentheses, `sqrt`/`√`, implicit multiplication (`2x`, `3(x+1)`, `(x+1)(x-1)`) and
+  Unicode math symbols. Nothing is ever `eval`'d.
+- Numbers are compared numerically, so `1/2`, `0.5` and `2/4` are equal. Sets ignore
+  order and report partial answers. Pairs accept `(2, 5)`, `2, 5` or `y = 5, x = 2`.
+  Inequalities accept `-3 > x` for `x < -3` and point out a wrong direction or strictness.
+- Expressions are compared by evaluating both at six non-integer sample points.
+  Form rules then distinguish "right but not in the requested form":
+  - `factored`: a product containing a grouped sum.
+  - `expanded`: no grouped sum multiplied, raised to a power or negated.
+  - `simplified`: no more terms or variable occurrences than the canonical answer.
+  These are heuristics. For example, a partially factored `3(2x^2 + 3x)` is accepted.
 
 ## AI backend architecture (Phase 4, not yet implemented)
 
@@ -173,6 +220,8 @@ environment, kept out of the extension build.
 | No state library | State is per-card. React state is enough. |
 | Seed data as JSON | Easy to edit by hand. It is the default when storage is empty. |
 | Hand-written validators | Two small models don't justify a schema library like zod. |
+| Hand-written expression parser | About 250 lines with no dependency and no `eval` (required by MV3). math.js or nerdamer would add a lot of weight for features we don't use. |
+| Evaluation-based equivalence | Robust to any equivalent rearrangement. Paired with explicit form rules where the form is the point of the lesson. |
 | Envelope `writer` id | Filters a tab's own `onChanged` echoes. Without it, fast typing could be reverted by stale echoes. |
 | Body font reset outside `@layer` | Chrome injects `body { font-size: 75% }` into extension pages. Only an unlayered rule beats it. |
 | Local date keys everywhere | The daily rules follow the user's calendar, not UTC. |

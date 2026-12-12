@@ -29,21 +29,42 @@ export interface College {
   notes?: string
 }
 
+/** How a lesson's answer is checked. Values are plain-text math (e.g. "-3/4", "x^2 + x - 12"). */
+export type LessonAnswer =
+  /** A single value. Fractions, decimals and roots are compared numerically. */
+  | { kind: 'number'; value: string }
+  /** Several values in any order, e.g. the solutions of a quadratic. */
+  | { kind: 'set'; values: string[] }
+  /** An ordered pair (x, y), e.g. the solution of a system. */
+  | { kind: 'pair'; values: [string, string] }
+  /**
+   * An algebraic expression, compared by evaluating both at sample points.
+   * `form` additionally requires the answer to be written a certain way.
+   */
+  | { kind: 'expression'; value: string; form?: 'simplified' | 'expanded' | 'factored' }
+  /** A single-variable inequality such as "x < -3". */
+  | { kind: 'inequality'; value: string }
+
 export interface MathLesson {
   id: string
+  /** Course, e.g. "Algebra I". */
   topic: string
   subtopic: string
+  /** 1 (warm-up) to 3 (stretch) within its course. */
   difficulty: number
+  /** Short idea behind the lesson. Text fields may contain inline $LaTeX$. */
   concept: string
-  /** Plain-text instruction, e.g. "Solve for x." */
+  /** Plain-text instruction, e.g. "Solve for $x$." */
   question: string
   /** Optional LaTeX for the math itself, typeset with KaTeX. */
   expression?: string
-  answer: string
-  hint?: string
+  answer: LessonAnswer
+  /** Optional LaTeX shown before the answer box, e.g. "x =". */
+  answerLabel?: string
+  hint: string
   explanation: string
-  /** Optional LaTeX lines shown one per row once the lesson is solved. */
-  solutionSteps?: string[]
+  /** LaTeX lines of the worked solution. */
+  solutionSteps: string[]
 }
 
 export interface MathProgress {
