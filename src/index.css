@@ -30,16 +30,25 @@
   --radius-field: 0.75rem;
 }
 
+/*
+ * Chrome injects `body { font-size: 75%; font-family: system-ui }` into
+ * extension pages, which shrinks any text without an explicit size. This rule
+ * must stay *outside* @layer: unlayered styles beat layered ones, so a layered
+ * reset would lose to Chrome's injected rule.
+ */
+body {
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
 @layer base {
   html {
     background-color: var(--color-cream);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-  }
-
-  body {
-    min-height: 100vh;
   }
 
   ::selection {

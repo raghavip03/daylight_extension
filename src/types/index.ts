@@ -5,7 +5,8 @@
  * only uses a subset of the fields; the rest are reserved for later phases.
  */
 
-export type CompanyStatus = 'interested' | 'applied' | 'interviewing' | 'closed'
+export const COMPANY_STATUSES = ['interested', 'applied', 'interviewing', 'closed'] as const
+export type CompanyStatus = (typeof COMPANY_STATUSES)[number]
 
 export interface Company {
   id: string
@@ -14,11 +15,8 @@ export interface Company {
   status?: CompanyStatus
 }
 
-export type CollegeStatus =
-  | 'not-started'
-  | 'in-progress'
-  | 'submitted'
-  | 'decision-received'
+export const COLLEGE_STATUSES = ['not-started', 'in-progress', 'submitted', 'decision-received'] as const
+export type CollegeStatus = (typeof COLLEGE_STATUSES)[number]
 
 export interface College {
   id: string

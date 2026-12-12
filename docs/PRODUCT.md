@@ -28,8 +28,10 @@ subtitle ("Small steps, meaningful progress.").
 
 ### Target Companies
 A short list of company names, editable inline, with add and remove.
-Later: persistence, optional careers URL, status (`interested | applied | interviewing | closed`),
-links to career pages, and use as AI context. This is **not** a job-application tracker.
+Each company can have an optional careers URL (shown as a link) and status
+(`interested | applied | interviewing | closed`). These live in a collapsed details panel
+so the list stays simple. Companies are saved.
+Later: use as AI context. This is **not** a job-application tracker.
 
 ### Master's Applications
 Programs with university, program, deadline, days remaining, application URL, status
@@ -40,7 +42,10 @@ and notes. Initial entries:
 
 Unknown deadlines are stored as `null` and shown as "Deadline TBD". **Never invent or
 imply verified deadlines.**
-Later: add, edit and remove programs; sort by deadline; track completion; use as AI context.
+Programs can be added, edited and removed, and are saved. The list is sorted with
+upcoming deadlines first (soonest at the top), then "Deadline TBD", then deadlines that
+have passed.
+Later: track application completion and use as AI context.
 
 ### Daily Math
 A structured curriculum, not random problems:

@@ -17,14 +17,14 @@ Only checked items are implemented.
 - [x] Shared TypeScript models
 - [x] Documentation and coding-agent instructions
 
-## Phase 2: Persistence, companies and colleges
+## Phase 2: Persistence, companies and colleges ✅
 
-- [ ] `services/storage.ts` (chrome.storage.local with localStorage fallback)
-- [ ] `hooks/useStorage.ts` (async init, no overwrite with defaults, cross-tab sync)
-- [ ] Storage schema versioning and validation of stored data
-- [ ] Persist companies. Optional careers URL and status.
-- [ ] Persist colleges. Edit existing entries (status, notes, URL, deadline).
-- [ ] Sort colleges by nearest deadline
+- [x] `services/storage.ts` (chrome.storage.local with localStorage fallback)
+- [x] `hooks/useStorage.ts` (async init, no overwrite with defaults, cross-tab sync)
+- [x] Storage schema versioning, validation of stored data, backup of invalid data
+- [x] Persist companies. Optional careers URL and status.
+- [x] Persist colleges. Edit existing entries (status, notes, URL, deadline).
+- [x] Sort colleges: upcoming deadlines first, then TBD, then passed
 
 ## Phase 3: Structured math curriculum
 

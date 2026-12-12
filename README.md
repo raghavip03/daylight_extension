@@ -70,17 +70,19 @@ src/
     SearchBar.tsx              Google search
     Card.tsx                   Shared card container
   features/
-    companies/CompaniesCard.tsx
-    colleges/CollegesCard.tsx
+    companies/CompaniesCard.tsx, CompanyRow.tsx, companiesStore.ts
+    colleges/CollegesCard.tsx, CollegeForm.tsx, collegesStore.ts
     math/DailyMathCard.tsx
     math/mathEngine.ts         Lesson lookup + answer checking (no UI)
     math/Tex.tsx               KaTeX rendering component
-    colleges/AddCollegeForm.tsx
     ai-task/AITaskCard.tsx
   data/
     colleges.json              Initial programs (deadlines unknown → null)
     curriculum.json            Math lessons (one sample lesson in Phase 1)
+  services/storage.ts          chrome.storage.local / localStorage, versioning, validation
+  hooks/useStorage.ts          Persistent React state with cross-tab sync
   types/index.ts               Shared domain models
+  utils/validate.ts            Runtime guards + safe URL normalisation
   utils/date.ts                Local-calendar date helpers
   App.tsx, main.tsx, index.css
 docs/                          PRODUCT, ARCHITECTURE, ROADMAP
@@ -89,15 +91,18 @@ CLAUDE.md                      Points to AGENTS.md
 .github/copilot-instructions.md
 ```
 
-## Current status: Phase 1
+## Current status: Phase 2 complete
 
 Implemented:
 
 - Dashboard layout: three cards in a row on desktop, stacked on small screens
 - Time-of-day greeting and local date (updates every minute)
-- Target Companies: five editable fields, add and remove
-- Master's Applications: Georgia Tech OMSCS and CSU Online MSCS ("Deadline TBD"), plus
-  add (university, optional program, optional deadline with days remaining) and remove
+- Target Companies: editable list with add and remove. Each row has an optional careers link
+  and status in a collapsible details panel. **Saved.**
+- Master's Applications: add, edit and remove programs (university, program, deadline,
+  status, application link, notes), sorted by nearest deadline. **Saved.**
+- Persistence: `chrome.storage.local` in the extension, `localStorage` under `npm run dev`.
+  Open tabs stay in sync.
 - Daily Math: sample Algebra I problem (`3x + 7 = 22`) typeset with KaTeX, with answer check,
   hint and typeset solution steps
 - Google search: Enter or button, encoded query, ignores empty input
@@ -105,17 +110,17 @@ Implemented:
 
 ## Known limitations
 
-- **No persistence yet.** Companies, added or removed colleges, math feedback and task completion live in React
-  state and **reset when the page reloads or a new tab opens**. Persistence comes in Phase 2.
+- **Math answers and task completion are not saved yet.** They reset on reload. These
+  arrive with the math curriculum (Phase 3) and task generation (Phase 4).
+- Data saved under `npm run dev` (localStorage on `localhost`) is separate from the
+  extension's data (`chrome.storage.local`).
+- Removing the extension deletes its saved data. There is no export or backup yet.
 - The math card always shows the same sample problem. There is no curriculum progression yet.
 - The Task of the Day is a static example. There is no AI generation yet.
-- Existing colleges can't be edited yet (only added or removed), and status is always "Not started".
 - The production bundle is about 500 kB because of KaTeX, so Vite prints a chunk-size warning.
   This doesn't matter for an extension loaded from local disk.
-- The `storage` permission is declared now for Phase 2 but is not used yet.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). In short: persistence and editing (Phase 2),
-structured math curriculum (Phase 3), FastAPI + LLM task generation (Phase 4),
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next: structured math curriculum (Phase 3), FastAPI + LLM task generation (Phase 4),
 personalization (Phase 5), then testing and polish (Phase 6).

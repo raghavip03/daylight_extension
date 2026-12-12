@@ -16,22 +16,24 @@ no persistence.
 | `src/components/Header.tsx` | Greeting and date. Re-renders each minute so long-open tabs stay correct. |
 | `src/components/SearchBar.tsx` | Google search form. |
 | `src/components/Card.tsx` | Shared card shell (labelled `<section>`, icon and heading). |
-| `src/features/companies/` | Editable company list. |
-| `src/features/colleges/` | Program list seeded from `data/colleges.json`, with add (`AddCollegeForm.tsx`) and remove. |
+| `src/features/companies/` | `CompaniesCard` (list), `CompanyRow` (name, expandable careers URL and status), `companiesStore.ts` (storage key, validation, defaults). |
+| `src/features/colleges/` | `CollegesCard` (list, sorted by deadline), `CollegeForm` (add and edit), `collegesStore.ts` (storage key, validation, seed data, `sortByDeadline`, status labels). |
 | `src/features/math/DailyMathCard.tsx` | Math UI only. |
 | `src/features/math/mathEngine.ts` | Lesson selection and answer checking. Pure logic, no React. |
 | `src/features/math/Tex.tsx` | Renders LaTeX with KaTeX (`throwOnError: false`, includes MathML for screen readers). |
 | `src/features/ai-task/` | Task of the Day UI. |
 | `src/data/*.json` | Static seed data. |
 | `src/types/index.ts` | Shared domain models. |
+| `src/services/storage.ts`, `src/hooks/useStorage.ts` | Persistence (see below). |
+| `src/utils/validate.ts` | Runtime guards for stored data, plus `toSafeUrl`. |
 | `src/utils/date.ts` | Local-calendar date helpers (`toLocalDateKey`, `daysUntil`, greeting, formatting). |
 
 Rules:
 
 - Feature logic that is not presentation (answer checking, progression, date math)
   lives in plain `.ts` modules so it can be tested without React.
-- UI components do not access storage directly (see Storage below).
-- State is local to each card. There is no global store and none is needed yet.
+- UI components never access storage directly. They use `useStorage` with a key from their feature's `*Store.ts`.
+- State is local to each card (persisted where relevant). There is no global store.
 
 ### Styling
 
@@ -50,8 +52,8 @@ Defined in `src/types/index.ts`: `Company`, `College`, `MathLesson`, `MathProgre
 `TaskCategory`, `TaskStatus`). These match the initial contracts in the project brief.
 Changes from the original proposal:
 
-- The string unions are exported as named types so the UI can build exhaustive
-  `Record<…, label>` maps.
+- `COMPANY_STATUSES` and `COLLEGE_STATUSES` are exported `as const` arrays, and the
+  status types derive from them so validators and dropdowns share one list.
 - `MathLesson` gained two optional LaTeX fields. `expression` is the math to typeset,
   so `question` is now just the plain-text instruction ("Solve for x."). `solutionSteps`
   holds the worked steps, shown one per line once the lesson is solved.
@@ -60,40 +62,73 @@ All "date" fields (`deadline`, `lastCompletedDate`, `createdDate`, `completedDat
 **local calendar date keys** in `YYYY-MM-DD` format, produced by `toLocalDateKey`.
 Never use `toISOString()` for these, because it is UTC and can be off by one day.
 
-JSON imports widen string unions to `string`. `CollegesCard` narrows `status` with a
-type guard, and invalid values fall back to `not-started` instead of using a cast.
+`colleges.json` is validated with the same parser as stored data, and a malformed seed
+file throws at startup instead of rendering bad data.
 
 ## Chrome extension configuration
 
 - `public/manifest.json` is copied unchanged into `dist/` by Vite.
 - `chrome_url_overrides.newtab` → `index.html`.
-- Permissions: `storage` only. It is reserved for Phase 2 and is the only permission ever planned.
+- Permissions: `storage` only, used by `chrome.storage.local`.
 - `vite.config.ts` sets `base: './'` so built asset URLs are relative and resolve
   under `chrome-extension://<id>/`.
 - MV3 CSP compliance: all code is bundled locally. There are no remote scripts, no inline
   scripts in `index.html`, no `eval`, and no external fonts. Search is a plain navigation
   to google.com, not a fetch.
 
-## Storage architecture (Phase 2, not yet implemented)
+## Storage architecture (implemented in Phase 2)
 
-Planned modules:
+```text
+CompaniesCard / CollegesCard
+      │  useStorage(KEY, defaults)
+      ▼
+hooks/useStorage.ts      loading → ready, no writes before first read, live cross-tab updates
+      ▼
+services/storage.ts      envelope + versioning + validation + backups
+      ▼
+chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
+```
 
-- `src/services/storage.ts`: the only module that touches storage.
-  - Uses `chrome.storage.local` when `globalThis.chrome?.storage?.local` exists.
-    Otherwise it falls back to `localStorage` (the `npm run dev` case).
-  - Async `get<T>(key, validate)`, `set<T>(key, value)` and `subscribe(key, cb)`.
-  - Validates stored values. Missing or invalid data returns `undefined` so callers
-    use defaults, and the reason is logged rather than silently swallowed.
-- `src/hooks/useStorage.ts`: `useStorage<T>(key, defaultValue, validate)` returns
-  `[value, setValue, status]`.
-  - Starts in a `loading` state and **does not write defaults over existing data**
-    before the first read completes.
-  - Subscribes to `chrome.storage.onChanged` (or the `storage` event for
-    `localStorage`) so several open tabs stay in sync.
-- Each stored value has a top-level `schemaVersion` so future migrations are explicit.
+### `services/storage.ts`
+- The **only** module that touches storage. It uses `chrome.storage.local` when
+  available and otherwise falls back to `localStorage`.
+- Values are stored under `daylight:<name>` inside an envelope:
+  `{ schemaVersion, data, writer, updatedAt }`.
+- `StorageKey<T>` = `{ name, version, parse, migrate? }`. `parse` validates `unknown`
+  data and returns a typed value or `undefined`. `migrate` upgrades older schema versions.
+- **Invalid data** (bad shape, failed validation, newer schema version, or an older
+  version without a migration) is copied to `daylight:<name>:invalid-backup:<ISO time>`
+  and logged with `console.warn`. The caller then falls back to defaults. The original
+  stays in place until the user's next edit replaces it, and the backup keeps a copy
+  either way.
+- `writer` is a per-page-load id. `subscribeValue` ignores changes this tab wrote, so
+  `chrome.storage.onChanged` echoes can't revert fast typing.
 
-Persisted keys (planned): `companies`, `colleges`, `mathProgress`, `currentTask`,
-`taskHistory`, `preferences`. No external database.
+### `hooks/useStorage.ts`
+- `const [value, setValue, status] = useStorage(KEY, defaultValue)`.
+- `status` is `'loading'` until the first read completes. Cards render no list while
+  loading, and `setValue` is ignored (with a warning), so **defaults can never be
+  written over stored data that hasn't been read yet**.
+- Defaults are **not** written on load. Storage stays empty until the first edit.
+  Removing every item stores `[]`, so the seed data does not come back.
+- `setValue` takes an updater function `(prev) => next`. It updates state and writes
+  in the background, and write failures are logged with `console.error`.
+- Changes from other tabs (`chrome.storage.onChanged`, or the `storage` event for
+  `localStorage`) are applied live.
+
+### Keys
+| Key | Defined in | Default |
+| --- | --- | --- |
+| `companies` (v1) | `features/companies/companiesStore.ts` | five empty entries |
+| `colleges` (v1) | `features/colleges/collegesStore.ts` | `data/colleges.json` (validated at startup) |
+
+Planned later: `mathProgress` (Phase 3), `currentTask` and `taskHistory` (Phase 4/5), `preferences`.
+Validators use the small guards in `utils/validate.ts`. No schema library is needed.
+
+### URLs
+User-entered URLs (`careersUrl`, `applicationUrl`) are only rendered as links after
+`toSafeUrl` accepts them. It allows http(s) URLs with a dotted host and adds `https://`
+when the scheme is missing. Anything else, including `javascript:`, is never linked.
 
 ## AI backend architecture (Phase 4, not yet implemented)
 
@@ -136,7 +171,10 @@ environment, kept out of the extension build.
 | oxlint instead of ESLint | It is the current Vite template's default. It is fast and needs no config. |
 | Tailwind v4 `@theme` tokens | Single source of truth for the palette with no JS config file. |
 | No state library | State is per-card. React state is enough. |
-| Seed data as JSON | Easy to edit by hand, and becomes the default value for storage in Phase 2. |
+| Seed data as JSON | Easy to edit by hand. It is the default when storage is empty. |
+| Hand-written validators | Two small models don't justify a schema library like zod. |
+| Envelope `writer` id | Filters a tab's own `onChanged` echoes. Without it, fast typing could be reverted by stale echoes. |
+| Body font reset outside `@layer` | Chrome injects `body { font-size: 75% }` into extension pages. Only an unlayered rule beats it. |
 | Local date keys everywhere | The daily rules follow the user's calendar, not UTC. |
 | `crypto.randomUUID()` ids | Stable React keys for editable lists without a dependency. |
 | KaTeX for math | Standard, MIT-licensed, no runtime dependencies, no `eval` (MV3-safe), fonts bundled so it works offline. It adds about 260 kB, which is irrelevant when loading from local disk. Only bundled curriculum content is passed to it. MathLive (a math input field) is worth revisiting in Phase 3 if answers become expressions. |
