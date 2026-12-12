@@ -81,7 +81,8 @@ file throws at startup instead of rendering bad data.
 
 - `public/manifest.json` is copied unchanged into `dist/` by Vite.
 - `chrome_url_overrides.newtab` → `index.html`.
-- Permissions: `storage` (for `chrome.storage.local`). `optional_host_permissions` lists
+- Icons: `public/icons/icon-{16,32,48,128}.png`, rendered from `store/icon.svg`.
+- Permissions: `storage` (for `chrome.storage.local` and `chrome.storage.sync`). `optional_host_permissions` lists
   `https://*/*`, `http://localhost/*` and `http://127.0.0.1/*`, but **nothing is granted at
   install**. When you connect the Task of the Day, Chrome asks for that single API host only.
 - `vite.config.ts` sets `base: './'` so built asset URLs are relative and resolve
@@ -118,6 +119,38 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
 - `writer` is a per-page-load id. `subscribeValue` ignores changes this tab wrote, so
   `chrome.storage.onChanged` echoes can't revert fast typing.
 
+### Sync between computers
+Keys marked `sync: true` (everything except `aiBackend`) also live in
+`chrome.storage.sync`, which Chrome copies between computers signed in to the same profile.
+Sync allows 8 KB per item and 120 writes a minute, and a remote change can arrive at any
+time, so:
+
+- **Local first.** `writeValue` saves to `local` immediately: tabs on this computer stay in
+  step, and nothing is lost if sync fails.
+- **Debounced upload.** About 1.5 s after the last write, the newest local value is copied
+  to `sync`. Typing a name makes one sync write, not one per key. The timer re-reads both
+  copies, so it never uploads a stale value. Pending uploads are flushed on `pagehide`.
+  A failed upload, usually the write limit, is retried after 60 s.
+- **Newest wins.** Reads compare `updatedAt` and use the most recent valid copy. A change
+  from another computer is newer, so it wins and appears live through `onChanged`. Local
+  data that was never synced is uploaded on first read, which is how pre-sync data moves
+  over.
+- **Safe fallbacks.**
+  - **Newer version elsewhere.** A synced copy from a newer extension version on another
+    computer can't be read here, so the local copy is used. It isn't backed up as corrupt.
+  - **Corrupt local copy.** It falls back to a valid synced copy, and only valid local
+    data is ever uploaded.
+- **Too large.** A value over 8 KB stays local only. `subscribeSyncIssues` reports it, and
+  `SyncNotice` shows a quiet line under the dashboard. Task history is capped at 14 so the
+  task state stays well under the limit.
+- **Not synced.** `aiBackend` holds the access token, a credential, so it is entered once
+  per computer.
+- **Conflicts** are last-writer-wins per key. If two computers both generate a task on the
+  same morning before syncing, one extra API call happens and the later task wins.
+- Sync works only between installs of the same extension id, so between copies of the
+  Web Store version. Each unpacked copy has its own id.
+- Under `npm run dev` (localStorage) there is no sync.
+
 ### `hooks/useStorage.ts`
 - `const [value, setValue, status] = useStorage(KEY, defaultValue)`.
 - `status` is `'loading'` until the first read completes. Cards render no list while
@@ -131,18 +164,16 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
   `localStorage`) are applied live.
 
 ### Keys
-| Key | Defined in | Default |
-| --- | --- | --- |
-| `companies` (v1) | `features/companies/companiesStore.ts` | five empty entries |
-| `colleges` (v1) | `features/colleges/collegesStore.ts` | `data/colleges.json` (validated at startup) |
+| Key | Defined in | Default | Synced |
+| --- | --- | --- | --- |
+| `companies` (v1) | `features/companies/companiesStore.ts` | five empty entries | yes |
+| `colleges` (v1) | `features/colleges/collegesStore.ts` | `data/colleges.json` (validated at startup) | yes |
+| `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed | yes |
+| `dailyTask` (v2) | `features/ai-task/taskStore.ts` | no task, empty history | yes |
+| `taskPreferences` (v1) | `features/ai-task/taskStore.ts` | every category `normal`, 15 minutes | yes |
+| `aiBackend` (v1) | `features/ai-task/taskStore.ts` | `null` (not connected) | no (credential) |
 
-| `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed |
-
-| `dailyTask` (v2) | `features/ai-task/taskStore.ts` | no task, empty history |
-| `aiBackend` (v1) | `features/ai-task/taskStore.ts` | `null` (not connected) |
-| `taskPreferences` (v1) | `features/ai-task/taskStore.ts` | every category `normal`, 15 minutes |
-
-`dailyTask` v2 added `history` (finished tasks, newest first, at most 30). Its `migrate`
+`dailyTask` v2 added `history` (finished tasks, newest first, at most 14). Its `migrate`
 upgrades v1 data by adding an empty history and keeping everything else, so a Phase 4
 install keeps its current task.
 Validators use the small guards in `utils/validate.ts`. No schema library is needed.
@@ -300,6 +331,9 @@ The person's long-term goals are still a fixed profile in `app/prompt.py`.
 | Optional host permission | Nothing granted at install. Exactly one host is granted when you connect. No CORS setup needed for the extension. |
 | Structured outputs + Pydantic rules | The schema guarantees the shape. Pydantic enforces what the schema can't (5–15 min, no links). |
 | Envelope `writer` id | Filters a tab's own `onChanged` echoes. Without it, fast typing could be reverted by stale echoes. |
+| Sync: local first, debounced, newest wins | Stays within Chrome sync's write and size limits, never loses data on this computer, and needs no merge logic for a single user. |
+| Token not synced | It's a credential. Entering it once per computer is a small cost. |
+| Unlisted Web Store release | Auto-updates every computer and gives one extension id, which sync needs. No public listing for a personal tool. |
 | Body font reset outside `@layer` | Chrome injects `body { font-size: 75% }` into extension pages. Only an unlayered rule beats it. |
 | Local date keys everywhere | The daily rules follow the user's calendar, not UTC. |
 | `crypto.randomUUID()` ids | Stable React keys for editable lists without a dependency. |

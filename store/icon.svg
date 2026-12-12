@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Daylight: a sun rising over the horizon. Colors from src/index.css (sage-deep, cream). -->
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="#4f6b50"/>
+  <path d="M38 80 A26 26 0 0 1 90 80 Z" fill="#f7f3ec"/>
+  <line x1="30" y1="86" x2="98" y2="86" stroke="#f7f3ec" stroke-width="6" stroke-linecap="round"/>
+  <g stroke="#f7f3ec" stroke-width="5" stroke-linecap="round">
+    <line x1="64" y1="30" x2="64" y2="40"/>
+    <line x1="36" y1="45" x2="42" y2="51"/>
+    <line x1="92" y1="45" x2="86" y2="51"/>
+  </g>
+</svg>

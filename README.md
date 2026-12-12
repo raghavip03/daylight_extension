@@ -51,7 +51,16 @@ cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.
 Then open a new tab → Task of the Day → **Connect**, and paste the API address and the
 `DAYLIGHT_API_TOKEN`. Chrome asks to allow access to that host.
 
-## Install as a Chrome extension
+## Install from the Chrome Web Store (recommended for several computers)
+
+Daylight is published as an **unlisted** item: install it from its link on each computer,
+and it updates itself. Data syncs between computers with Chrome sync. The API token is
+entered once per computer. Publishing steps are in [store/LISTING.md](store/LISTING.md).
+
+To publish an update: `npm run package -- patch`, then upload `release/daylight-<version>.zip`
+in the developer console.
+
+## Install as a Chrome extension (development)
 
 1. Run `npm install` if dependencies are not installed.
 2. Run `npm run build`.
@@ -78,12 +87,16 @@ To see Daylight when Chrome starts, go to **Chrome Settings → On startup → O
 
 ```text
 public/manifest.json           Chrome MV3 manifest (copied into dist/ on build)
+public/icons/                  Extension icons (rendered from store/icon.svg)
+store/                         Web Store listing guide, screenshots, promo tile, icon source
+scripts/package.mjs            npm run package: version bump, build, zip into release/
 src/
   components/                  App shell and shared UI
     Dashboard.tsx              Page layout
     Header.tsx                 Greeting + date
     SearchBar.tsx              Google search
     Card.tsx                   Shared card container
+    SyncNotice.tsx             Note when data is too large to sync
   features/
     companies/CompaniesCard.tsx, CompanyRow.tsx, companiesStore.ts
     colleges/CollegesCard.tsx, CollegeForm.tsx, collegesStore.ts
@@ -97,11 +110,13 @@ src/
     ai-task/AITaskCard.tsx     Task of the Day: connect, task, complete/skip, errors
     ai-task/ConnectForm.tsx    API address + access token
     ai-task/taskEngine.ts      Daily task rules (pure)
-    ai-task/taskStore.ts       Storage keys + cross-tab generation claim
+    ai-task/taskStore.ts       Storage keys + cross-tab generation claim + context loading
+    ai-task/taskContext.ts     Personal context sent with a task request (pure)
+    ai-task/PreferencesForm.tsx, labels.ts
   data/
     colleges.json              Initial programs (deadlines unknown → null)
     curriculum.json            Math lessons (Algebra I, 33 lessons)
-  services/storage.ts          chrome.storage.local / localStorage, versioning, validation
+  services/storage.ts          chrome.storage local + sync / localStorage, versioning, validation
   services/taskApi.ts          Client for the Daylight API
   hooks/useStorage.ts          Persistent React state with cross-tab sync
   hooks/useNow.ts              Current time / local date, refreshed each minute
@@ -111,13 +126,13 @@ src/
   App.tsx, main.tsx, index.css
 server/                        FastAPI + Claude task API (own venv, tests, README)
 render.yaml                    Render blueprint for server/
-docs/                          PRODUCT, ARCHITECTURE, ROADMAP
+docs/                          PRODUCT, ARCHITECTURE, ROADMAP, PRIVACY
 AGENTS.md                      Instructions for coding agents
 CLAUDE.md                      Points to AGENTS.md
 .github/copilot-instructions.md
 ```
 
-## Current status: Phase 5 complete
+## Current status: Phase 5 complete, plus sync and Web Store packaging
 
 Implemented:
 
@@ -141,6 +156,10 @@ Implemented:
   each deadline), recent tasks and preferences, so tasks name your actual targets, push
   urgent applications and avoid repeats. **Preferences** sets more or less of each category
   and a maximum task length. URLs and notes are never sent.
+- Sync: companies, applications, math progress, tasks and preferences follow your Chrome
+  profile to other computers. Local first, with a quiet note if something is too large.
+- Web Store package: icons, screenshots, privacy policy ([docs/PRIVACY.md](docs/PRIVACY.md))
+  and `npm run package`.
 
 ## Known limitations
 
@@ -155,7 +174,12 @@ Implemented:
   partially factored answers are accepted.
 - Data saved under `npm run dev` (localStorage on `localhost`) is separate from the
   extension's data (`chrome.storage.local`).
-- Removing the extension deletes its saved data. There is no export or backup yet.
+- Removing the extension deletes its saved data on that computer. The synced copy stays in
+  your Chrome profile. There is no export or backup file yet.
+- Sync only connects installs of the same extension id, so between Web Store installs.
+  An unpacked development copy has its own separate data.
+- Sync is last-writer-wins per section. Editing the same section on two computers at the
+  same moment keeps the later edit.
 - The production bundle is about 500 kB because of KaTeX, so Vite prints a chunk-size warning.
   This doesn't matter for an extension loaded from local disk.
 

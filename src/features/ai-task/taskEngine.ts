@@ -18,8 +18,11 @@ export const EMPTY_TASK_STATE: DailyTaskState = {
   lastError: null,
 }
 
-/** How many finished tasks to keep. Only the most recent few are sent to the API. */
-export const HISTORY_LIMIT = 30
+/**
+ * How many finished tasks to keep: all of them are sent to the API, and the
+ * whole state must stay small enough for one chrome.storage.sync item.
+ */
+export const HISTORY_LIMIT = 14
 
 /** A tab that crashed mid-generation releases its lock after this long. */
 export const GENERATION_LOCK_MS = 120_000

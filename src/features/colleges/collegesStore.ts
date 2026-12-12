@@ -24,6 +24,7 @@ function parseCollege(raw: unknown): College | undefined {
 export const COLLEGES_KEY: StorageKey<College[]> = {
   name: 'colleges',
   version: 1,
+  sync: true,
   parse: (raw) => parseArray(raw, parseCollege),
 }
 

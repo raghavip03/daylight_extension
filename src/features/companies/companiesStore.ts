@@ -17,6 +17,7 @@ function parseCompany(raw: unknown): Company | undefined {
 export const COMPANIES_KEY: StorageKey<Company[]> = {
   name: 'companies',
   version: 1,
+  sync: true,
   parse: (raw) => parseArray(raw, parseCompany),
 }
 

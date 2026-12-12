@@ -74,6 +74,7 @@ function migrateState(data: unknown, fromVersion: number): unknown {
 export const DAILY_TASK_KEY: StorageKey<DailyTaskState> = {
   name: 'dailyTask',
   version: 2,
+  sync: true,
   parse: parseState,
   migrate: migrateState,
 }
@@ -105,6 +106,7 @@ function parsePreferences(raw: unknown): TaskPreferences | undefined {
 export const TASK_PREFERENCES_KEY: StorageKey<TaskPreferences> = {
   name: 'taskPreferences',
   version: 1,
+  sync: true,
   parse: parsePreferences,
 }
 
@@ -118,6 +120,7 @@ function parseConfig(raw: unknown): AiBackendConfig | null | undefined {
 export const AI_BACKEND_KEY: StorageKey<AiBackendConfig | null> = {
   name: 'aiBackend',
   version: 1,
+  // Not synced: the access token is a credential, entered once per computer.
   // A stored null is valid ("disconnected"); `undefined` from parse means invalid.
   parse: (raw) => parseConfig(raw),
 }

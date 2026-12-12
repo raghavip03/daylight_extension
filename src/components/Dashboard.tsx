@@ -1,5 +1,6 @@
 import Header from './Header'
 import SearchBar from './SearchBar'
+import SyncNotice from './SyncNotice'
 import CompaniesCard from '../features/companies/CompaniesCard'
 import DailyMathCard from '../features/math/DailyMathCard'
 import CollegesCard from '../features/colleges/CollegesCard'
@@ -19,6 +20,8 @@ export default function Dashboard() {
       <SearchBar />
 
       <AITaskCard />
+
+      <SyncNotice />
     </main>
   )
 }

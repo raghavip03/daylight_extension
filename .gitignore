@@ -27,3 +27,6 @@ __pycache__/
 
 # Python tooling
 .pytest_cache/
+
+# Web Store upload zips (npm run package)
+release/

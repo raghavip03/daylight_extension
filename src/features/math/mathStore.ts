@@ -14,5 +14,6 @@ function parseProgress(raw: unknown): MathProgress | undefined {
 export const MATH_PROGRESS_KEY: StorageKey<MathProgress> = {
   name: 'mathProgress',
   version: 1,
+  sync: true,
   parse: parseProgress,
 }

@@ -1,6 +1,6 @@
 import type { College, Company, DailyTaskState, TaskContextPayload, TaskPreferences } from '../../types'
 import { sortByDeadline } from '../colleges/collegesStore'
-import { toHistoryEntry } from './taskEngine'
+import { HISTORY_LIMIT, toHistoryEntry } from './taskEngine'
 
 /**
  * Builds the personal context sent with a task request (docs/ARCHITECTURE.md).
@@ -17,7 +17,7 @@ export const CONTEXT_LIMITS = {
   colleges: 20,
   collegeName: 120,
   program: 120,
-  recentTasks: 14,
+  recentTasks: HISTORY_LIMIT,
   taskTitle: 200,
 } as const
 

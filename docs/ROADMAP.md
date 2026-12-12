@@ -51,6 +51,12 @@ Only checked items are implemented.
 - [x] Deadline-aware prioritization (days left computed in code; urgent within 30 days)
 - [x] Lightweight user preferences (more or less per category, max task length)
 
+## Distribution and sync ✅
+
+- [x] Chrome sync for dashboard data (local first, debounced, newest wins, token not synced)
+- [x] Web Store package: icons, screenshots, promo tile, privacy policy, `npm run package`
+- [ ] Publish as unlisted (needs your developer account; see store/LISTING.md)
+
 ## Phase 6: Quality and polish
 
 - [ ] Unit tests for `mathEngine`, `answerCheck`, `expression`, `utils/date` and storage
