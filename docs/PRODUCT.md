@@ -92,14 +92,23 @@ action, estimated minutes, a short reason, an optional link and a completion sta
 impact statement for your resume." / "Read one paper abstract and write down one research question."
 **Too vague:** "Work on your resume." / "Study ML." / "Apply to jobs."
 
-#### Generation rules (Phase 4+)
+#### Generation rules (implemented in Phase 4)
 
 - At most one new task per local calendar day, generated on the first visit that needs one.
 - Cache it. Do not call the LLM on every new tab.
 - Keep an unfinished task until it is completed or explicitly skipped. No backlog.
-- Avoid repeating completed tasks. Weigh approaching deadlines.
+- Avoid repeating completed tasks. Weigh approaching deadlines. (Phase 5: needs history and context.)
 - Validate structured responses.
 - **Never fabricate** job openings, deadlines or links.
+
+Behavior details:
+- Skipping today's task means nothing new until tomorrow. Skipping or finishing a task left
+  over from an earlier day fetches today's task right away, since none has been generated
+  today.
+- Several open tabs share one task. Only one tab ever calls the API.
+- If generation fails, the card says so and offers **Try again**. It won't retry
+  automatically for 10 minutes. A rejected token shows **Reconnect**.
+- Phase 4 tasks use a fixed profile of the person's goals (in `server/app/prompt.py`).
 
 Context the generator will eventually consider: target companies and roles, college
 deadlines and progress, long-term goals, completed and skipped history, preferences.

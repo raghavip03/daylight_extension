@@ -26,6 +26,10 @@ no persistence.
 | `src/features/math/expression.ts` | Safe expression parser and evaluator, no `eval`. |
 | `src/features/math/curriculum.ts` | Loads and validates `data/curriculum.json`. |
 | `src/features/math/mathStore.ts` | `mathProgress` storage key and validator. |
+| `src/features/ai-task/AITaskCard.tsx`, `ConnectForm.tsx` | Task of the Day UI: connect, task, complete, skip and undo, errors. |
+| `src/features/ai-task/taskEngine.ts`, `taskStore.ts` | Daily task rules (pure), storage keys, cross-tab generation claim. |
+| `src/services/taskApi.ts` | HTTP client for the Daylight API, URL normalization, host permission request. |
+| `server/` | FastAPI + Claude task API (see "AI task generation"). |
 | `src/hooks/useNow.ts` | `useNow` / `useToday`, refreshed every minute so the date rolls over at local midnight. |
 | `src/features/ai-task/` | Task of the Day UI. |
 | `src/data/*.json` | Static seed data. |
@@ -77,7 +81,9 @@ file throws at startup instead of rendering bad data.
 
 - `public/manifest.json` is copied unchanged into `dist/` by Vite.
 - `chrome_url_overrides.newtab` → `index.html`.
-- Permissions: `storage` only, used by `chrome.storage.local`.
+- Permissions: `storage` (for `chrome.storage.local`). `optional_host_permissions` lists
+  `https://*/*`, `http://localhost/*` and `http://127.0.0.1/*`, but **nothing is granted at
+  install**. When you connect the Task of the Day, Chrome asks for that single API host only.
 - `vite.config.ts` sets `base: './'` so built asset URLs are relative and resolve
   under `chrome-extension://<id>/`.
 - MV3 CSP compliance: all code is bundled locally. There are no remote scripts, no inline
@@ -132,7 +138,10 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
 
 | `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed |
 
-Planned later: `currentTask` and `taskHistory` (Phase 4/5), `preferences`.
+| `dailyTask` (v1) | `features/ai-task/taskStore.ts` | no task |
+| `aiBackend` (v1) | `features/ai-task/taskStore.ts` | `null` (not connected) |
+
+Planned later: `taskHistory` (Phase 5), `preferences`.
 Validators use the small guards in `utils/validate.ts`. No schema library is needed.
 
 ### URLs
@@ -177,38 +186,69 @@ The card saves an advance in an effect, and nothing is written until the first a
   - `simplified`: no more terms or variable occurrences than the canonical answer.
   These are heuristics. For example, a partially factored `3(2x^2 + 3x)` is accepted.
 
-## AI backend architecture (Phase 4, not yet implemented)
+## AI task generation (implemented in Phase 4)
 
 ```text
-Chrome Extension
-      |
-      | HTTPS request (user context)
-      |
-FastAPI Backend
-      |
-      | Structured prompt
-      |
-LLM Provider API
-      |
-      | Validated structured response (Pydantic)
-      |
-Chrome Extension
-      |
-Chrome Storage (cached task for the local day)
+Chrome extension (Task of the Day card)
+   │  POST /v1/tasks/daily {"date": local date}
+   │  Authorization: Bearer <DAYLIGHT_API_TOKEN>   (token in chrome.storage.local)
+   ▼
+FastAPI on Render (server/)          access token · rate limits · daily cap
+   │  client.beta.messages.parse(model="claude-opus-5-5",
+   │      output_format=GeneratedTask, fallbacks="default")
+   ▼
+Claude API
+   │  structured JSON → Pydantic business rules (5–15 min, no links, lengths)
+   ▼
+Extension caches the task in chrome.storage.local (shared by all tabs)
 ```
 
-- Python, FastAPI, Pydantic models that mirror `DailyTask`.
-- The backend accepts relevant context and returns exactly one validated task as JSON.
-  It handles provider failures gracefully, and the extension keeps showing the cached task.
-- **API keys live only in server-side environment variables.** They never go in frontend
-  env vars, browser storage, source control or the extension bundle.
-- Open decision before Phase 4: run the backend locally or deploy it remotely.
-  A deployed backend must have access control and rate limiting. **No public
-  unauthenticated endpoint may spend paid LLM credits.**
-- A deployed backend will require adding its origin to `host_permissions`.
+### Server (`server/`)
+Details are in `server/README.md`. Summary:
+- `app/main.py`: routes, bearer-token check (`hmac.compare_digest`), CORS (dev only).
+  Docs endpoints are off by default.
+- `app/generator.py`: `ClaudeTaskGenerator` uses typed SDK errors. A refusal, truncation or
+  rule violation gets one retry, then a `GenerationError`, which becomes a `502`.
+- `app/models.py`: `GeneratedTask` (what Claude fills) and `DailyTaskResponse` (stricter
+  business rules, camelCase JSON).
+- `app/limits.py`: in-memory sliding windows for generations per hour and per day, and for
+  failed auth attempts per minute. Run a single instance.
+- `app/config.py`: environment only. It fails closed without a strong token or an API key.
+- Deployed with `render.yaml` on Render's native Python runtime (no Docker).
 
-Planned location: a separate top-level `server/` directory with its own Python
-environment, kept out of the extension build.
+Phase 4 sends **only the date**. The person's goals are a fixed profile in `app/prompt.py`.
+Companies, colleges and task history are Phase 5.
+
+### Extension
+- `services/taskApi.ts`: `normalizeBackendUrl` (https only, http only for localhost; no
+  credentials, query or hash), `requestHostAccess` (asks Chrome for exactly one host when
+  connecting), `checkConnection`, `requestDailyTask`. The response is validated again on
+  the client. Requests time out after 90 s to allow for free-tier cold starts.
+- `features/ai-task/taskEngine.ts`: pure rules. `decide(state, today, now)` returns
+  `show | generate | wait | backoff`:
+  - A **pending task is always kept**, however many days pass. There is no backlog.
+  - A new task is generated only when there is no task, or the last one was completed or
+    skipped **and** nothing has been generated yet today (`lastGeneratedDate < today`).
+  - **Cross-tab lock.** A generating tab writes `generation: {startedAt, tab}`. Other tabs
+    `wait`. The lock expires after 2 minutes and is released on `pagehide`.
+  - **Leader election.** chrome.storage has no compare-and-set, so after writing its claim
+    a tab waits 400 ms and re-reads (`wonGenerationClaim`). Only the tab whose id
+    survived calls the API. This was verified with two tabs crossing midnight together:
+    one API call.
+  - **Backoff.** After a failure, no automatic retry for 10 minutes. After an auth or
+    permission error, no automatic retry at all until the user reconnects.
+- `features/ai-task/taskStore.ts`: `dailyTask` and `aiBackend` storage keys, validators, and
+  the claim check.
+- `AITaskCard.tsx`: connect form when not connected, task view with complete, skip and
+  undo, a "Preparing…" state, and an error with **Try again** or **Reconnect**.
+
+### Secrets
+- `ANTHROPIC_API_KEY` exists only in the server's environment (Render dashboard or local
+  `server/.env`, which is gitignored).
+- `DAYLIGHT_API_TOKEN` is a per-person access token. The extension stores it in
+  `chrome.storage.local`, which web pages can't read and which isn't synced, and only ever
+  sends it to the configured API. It is never rendered in the page. If it leaks, the
+  rate limits and daily cap bound the cost. Rotate it in Render.
 
 ## Engineering decisions
 
@@ -222,6 +262,10 @@ environment, kept out of the extension build.
 | Hand-written validators | Two small models don't justify a schema library like zod. |
 | Hand-written expression parser | About 250 lines with no dependency and no `eval` (required by MV3). math.js or nerdamer would add a lot of weight for features we don't use. |
 | Evaluation-based equivalence | Robust to any equivalent rearrangement. Paired with explicit form rules where the form is the point of the lesson. |
+| Remote backend on Render | Your choice in Phase 4: it works from any machine. Its native Python runtime avoids Docker, and the free tier is enough for one call a day. |
+| Bearer token + in-memory limits | Single user and single instance. A shared secret plus hourly and daily caps bound spend without an auth system or database. |
+| Optional host permission | Nothing granted at install. Exactly one host is granted when you connect. No CORS setup needed for the extension. |
+| Structured outputs + Pydantic rules | The schema guarantees the shape. Pydantic enforces what the schema can't (5–15 min, no links). |
 | Envelope `writer` id | Filters a tab's own `onChanged` echoes. Without it, fast typing could be reverted by stale echoes. |
 | Body font reset outside `@layer` | Chrome injects `body { font-size: 75% }` into extension pages. Only an unlayered rule beats it. |
 | Local date keys everywhere | The daily rules follow the user's calendar, not UTC. |

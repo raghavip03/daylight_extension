@@ -74,7 +74,8 @@ export interface MathProgress {
   lastCompletedDate: string | null
 }
 
-export type TaskCategory = 'career' | 'college' | 'research' | 'learning'
+export const TASK_CATEGORIES = ['career', 'college', 'research', 'learning'] as const
+export type TaskCategory = (typeof TASK_CATEGORIES)[number]
 
 export type TaskStatus = 'pending' | 'completed' | 'skipped'
 
@@ -90,4 +91,29 @@ export interface DailyTask {
   createdDate: string
   status: TaskStatus
   completedDate?: string
+}
+
+/** Where the extension gets AI tasks from. Stored only in chrome.storage.local. */
+export interface AiBackendConfig {
+  /** API base URL, e.g. https://daylight-api.onrender.com */
+  url: string
+  /** Access token for the Daylight API (not the LLM key, which stays on the server). */
+  token: string
+}
+
+export interface TaskErrorInfo {
+  /** Epoch ms. */
+  at: number
+  kind: 'unauthorized' | 'rate-limited' | 'server' | 'network' | 'invalid-response' | 'permission'
+  message: string
+}
+
+/** Persisted Task of the Day state. */
+export interface DailyTaskState {
+  task: DailyTask | null
+  /** Local date (YYYY-MM-DD) of the last successful generation. */
+  lastGeneratedDate: string | null
+  /** Set while a tab is generating, so other tabs wait instead of calling the API too. */
+  generation: { startedAt: number; tab: string } | null
+  lastError: TaskErrorInfo | null
 }

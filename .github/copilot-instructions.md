@@ -50,6 +50,8 @@ Tailwind v4, Manifest V3). Keep it simple, calm and maintainable.
 ## After changes
 
 - Run `npm run lint` and `npm run build`. Both must pass.
+- If `server/` changed: `cd server && .venv/bin/python -m pytest -q`. Tests must never call the real
+  Anthropic API. Use the fake generator or fake client patterns in `server/tests/`.
 - Report assumptions, changed files and known limitations. Do not claim tests or
   checks passed unless you ran them.
 - Update the relevant docs when architecture, data models or the roadmap change.

@@ -24,3 +24,6 @@ __pycache__/
 .idea
 .DS_Store
 *.sw?
+
+# Python tooling
+.pytest_cache/

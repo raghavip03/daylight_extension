@@ -3,8 +3,15 @@
   "name": "Daylight",
   "version": "0.1.0",
   "description": "A personal dashboard for intentional daily progress.",
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "chrome_url_overrides": {
     "newtab": "index.html"
-  }
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ]
 }

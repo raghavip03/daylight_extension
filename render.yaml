@@ -1,0 +1,28 @@
+# Render Blueprint for the Daylight API (server/). Setup steps: server/README.md.
+# Deploys natively on Render's Python runtime: no Docker image needed.
+services:
+  - type: web
+    name: daylight-api
+    runtime: python
+    rootDir: server
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # No --proxy-headers on purpose: the auth-failure limiter then counts all
+    # failures together, so spoofed X-Forwarded-For headers can't evade it.
+    # A valid token always bypasses that limiter.
+    startCommand: uvicorn app.main:get_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      # Paste your Anthropic API key in the Render dashboard (never commit it).
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Render generates a random 256-bit value. Copy it into the extension's Connect form.
+      - key: DAYLIGHT_API_TOKEN
+        generateValue: true
+      - key: GENERATIONS_PER_HOUR
+        value: "5"
+      - key: GENERATIONS_PER_DAY
+        value: "10"

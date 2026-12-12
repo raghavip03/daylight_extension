@@ -35,12 +35,14 @@ Only checked items are implemented.
 - [x] Concept, hint and step-by-step explanation for every lesson
 - [ ] Later courses: Algebra II, Precalculus, Calculus I–III, Linear Algebra, Probability & Statistics
 
-## Phase 4: AI task generation
+## Phase 4: AI task generation ✅
 
-- [ ] Decide local vs deployed backend (access control and rate limiting if deployed)
-- [ ] FastAPI service with Pydantic-validated `DailyTask` responses
-- [ ] Server-side LLM integration. Keys only in server environment variables.
-- [ ] Extension: one task per local day, cached, kept until completed or skipped
+- [x] Decided: deployed remotely (Render), with access token, rate limits and a daily cap
+- [x] FastAPI service with structured outputs and Pydantic-validated responses (Claude Opus 5.5)
+- [x] Server-side LLM integration. Keys only in server environment variables.
+- [x] Extension: one task per local day, cached, kept until completed or skipped, one API call across tabs
+- [x] Connect flow with per-host permission, skip and undo, error backoff and reconnect
+- [ ] Actually deploy to Render (needs your Render and Anthropic accounts; see server/README.md)
 
 ## Phase 5: Personalization
 

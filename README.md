@@ -11,6 +11,7 @@ academic and learning goals. Single-user, local-first, no accounts.
 - KaTeX for typesetting math (bundled locally, including its fonts)
 - Chrome Extension Manifest V3
 - oxlint (the linter shipped with the current Vite React template)
+- Task API (`server/`): Python 3.12, FastAPI, Pydantic, Anthropic SDK (Claude Opus 5.5), deployed on Render
 
 ## Prerequisites
 
@@ -35,6 +36,20 @@ npm run preview   # serve the production build locally
 
 `npm run dev` is for normal UI work in a regular browser tab. The Chrome extension
 always loads the built `dist/` folder and never needs a dev server.
+
+## Task API (server)
+
+The Task of the Day comes from a small FastAPI service in `server/` that calls Claude.
+The Anthropic API key lives only there. Run it locally or deploy it to Render. Both are
+covered step by step in [server/README.md](server/README.md):
+
+```bash
+cd server && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q          # backend tests (no network, no cost)
+```
+
+Then open a new tab → Task of the Day → **Connect**, and paste the API address and the
+`DAYLIGHT_API_TOKEN`. Chrome asks to allow access to that host.
 
 ## Install as a Chrome extension
 
@@ -79,24 +94,30 @@ src/
     math/expression.ts         Safe expression parser/evaluator
     math/curriculum.ts         Loads and validates curriculum.json
     math/Tex.tsx, MathText.tsx, WorkedSolution.tsx
-    ai-task/AITaskCard.tsx
+    ai-task/AITaskCard.tsx     Task of the Day: connect, task, complete/skip, errors
+    ai-task/ConnectForm.tsx    API address + access token
+    ai-task/taskEngine.ts      Daily task rules (pure)
+    ai-task/taskStore.ts       Storage keys + cross-tab generation claim
   data/
     colleges.json              Initial programs (deadlines unknown → null)
     curriculum.json            Math lessons (Algebra I, 33 lessons)
   services/storage.ts          chrome.storage.local / localStorage, versioning, validation
+  services/taskApi.ts          Client for the Daylight API
   hooks/useStorage.ts          Persistent React state with cross-tab sync
   hooks/useNow.ts              Current time / local date, refreshed each minute
   types/index.ts               Shared domain models
   utils/validate.ts            Runtime guards + safe URL normalisation
   utils/date.ts                Local-calendar date helpers
   App.tsx, main.tsx, index.css
+server/                        FastAPI + Claude task API (own venv, tests, README)
+render.yaml                    Render blueprint for server/
 docs/                          PRODUCT, ARCHITECTURE, ROADMAP
 AGENTS.md                      Instructions for coding agents
 CLAUDE.md                      Points to AGENTS.md
 .github/copilot-instructions.md
 ```
 
-## Current status: Phase 3 complete
+## Current status: Phase 4 complete
 
 Implemented:
 
@@ -113,24 +134,27 @@ Implemented:
   numbers, fractions, solution sets, ordered pairs, inequalities or expressions, with form
   checks for factoring and expanding. Every lesson has a hint and worked steps. **Saved.**
 - Google search: Enter or button, encoded query, ignores empty input
-- Task of the Day: static sample task with Mark as complete
+- Task of the Day: one AI-generated task a day from your Daylight API (Claude). Connect
+  once with the API address and token. Tasks are cached and shared across tabs. Unfinished
+  tasks carry over, and you can complete, skip or undo. Failures back off politely. **Saved.**
 
 ## Known limitations
 
-- **Task of the Day completion is not saved yet.** It resets on reload. It arrives with
-  task generation (Phase 4).
+- Task of the Day needs the API deployed (see [server/README.md](server/README.md)). Until
+  you connect, the card shows a connect form.
+- Tasks don't yet use your companies, colleges or task history. That's Phase 5, so
+  occasional repeats are possible.
+- Rate limits live in server memory: run one instance. A restart resets the counters.
 - Only Algebra I exists so far. After lesson 33 the card says more courses are coming.
 - The "simplified" and "factored" checks are heuristics, so some partially simplified or
   partially factored answers are accepted.
 - Data saved under `npm run dev` (localStorage on `localhost`) is separate from the
   extension's data (`chrome.storage.local`).
 - Removing the extension deletes its saved data. There is no export or backup yet.
-- The math card always shows the same sample problem. There is no curriculum progression yet.
-- The Task of the Day is a static example. There is no AI generation yet.
 - The production bundle is about 500 kB because of KaTeX, so Vite prints a chunk-size warning.
   This doesn't matter for an extension loaded from local disk.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next: FastAPI + LLM task generation (Phase 4),
-personalization (Phase 5), then testing and polish (Phase 6).
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next: personalization (Phase 5), then testing and
+polish (Phase 6).
