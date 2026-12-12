@@ -108,9 +108,40 @@ export interface TaskErrorInfo {
   message: string
 }
 
+/** A finished task, kept so new tasks don't repeat it. */
+export interface TaskHistoryEntry {
+  title: string
+  category: TaskCategory
+  status: 'completed' | 'skipped'
+  /** Local date (YYYY-MM-DD) the task was given. */
+  date: string
+}
+
+export const CATEGORY_WEIGHTS = ['less', 'normal', 'more'] as const
+export type CategoryWeight = (typeof CATEGORY_WEIGHTS)[number]
+
+export const MAX_MINUTES_OPTIONS = [5, 10, 15] as const
+export type MaxMinutes = (typeof MAX_MINUTES_OPTIONS)[number]
+
+/** How the person wants tasks chosen. Stored only in chrome.storage.local. */
+export interface TaskPreferences {
+  categories: Record<TaskCategory, CategoryWeight>
+  maxMinutes: MaxMinutes
+}
+
+/** Personal context sent with a task request. Built by features/ai-task/taskContext.ts. */
+export interface TaskContextPayload {
+  companies: { name: string; status?: CompanyStatus }[]
+  colleges: { name: string; program: string; deadline: string | null; status: CollegeStatus }[]
+  recentTasks: TaskHistoryEntry[]
+  preferences: TaskPreferences
+}
+
 /** Persisted Task of the Day state. */
 export interface DailyTaskState {
   task: DailyTask | null
+  /** Earlier tasks, newest first (the current task is not included). */
+  history: TaskHistoryEntry[]
   /** Local date (YYYY-MM-DD) of the last successful generation. */
   lastGeneratedDate: string | null
   /** Set while a tab is generating, so other tabs wait instead of calling the API too. */

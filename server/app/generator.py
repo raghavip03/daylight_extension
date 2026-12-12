@@ -10,7 +10,7 @@ from typing import Protocol
 import anthropic
 from pydantic import ValidationError
 
-from .models import DailyTaskResponse, GeneratedTask
+from .models import DailyTaskResponse, GeneratedTask, TaskContext
 from .prompt import SYSTEM_PROMPT, user_prompt
 
 log = logging.getLogger("daylight.generator")
@@ -21,11 +21,17 @@ class GenerationError(Exception):
 
 
 class TaskGenerator(Protocol):
-    def generate(self, date: dt.date) -> DailyTaskResponse: ...
+    def generate(self, date: dt.date, context: TaskContext | None = None) -> DailyTaskResponse: ...
 
 
-def to_response(task: GeneratedTask, date: dt.date) -> DailyTaskResponse:
+def to_response(task: GeneratedTask, date: dt.date, max_minutes: int = 15) -> DailyTaskResponse:
     """Applies business rules (5-15 minutes, length limits, no links). Raises ValidationError."""
+    if task.estimated_minutes > max_minutes:
+        # Reuses ValidationError so the caller treats it like any other broken rule.
+        raise ValidationError.from_exception_data(
+            "DailyTaskResponse",
+            [{"type": "less_than_equal", "loc": ("estimatedMinutes",), "input": task.estimated_minutes, "ctx": {"le": max_minutes}}],
+        )
     return DailyTaskResponse(
         id=str(uuid.uuid4()),
         title=task.title,
@@ -47,7 +53,9 @@ class ClaudeTaskGenerator:
         # the SDK retries transient failures itself.
         self._client = client or anthropic.Anthropic(timeout=60.0, max_retries=2)
 
-    def generate(self, date: dt.date) -> DailyTaskResponse:
+    def generate(self, date: dt.date, context: TaskContext | None = None) -> DailyTaskResponse:
+        max_minutes = context.preferences.max_minutes if context else 15
+        prompt = user_prompt(date, context)
         last_problem = "no attempts made"
         for attempt in range(1, self.MAX_ATTEMPTS + 1):
             try:
@@ -57,7 +65,7 @@ class ClaudeTaskGenerator:
                     # A short, focused task: medium effort is plenty (and is this model's default).
                     output_config={"effort": "medium"},
                     system=SYSTEM_PROMPT,
-                    messages=[{"role": "user", "content": user_prompt(date)}],
+                    messages=[{"role": "user", "content": prompt}],
                     output_format=GeneratedTask,
                     # Retry on another model server-side if this one declines for policy reasons.
                     betas=["server-side-fallback-2026-07-01"],
@@ -89,7 +97,7 @@ class ClaudeTaskGenerator:
                 last_problem = "the response could not be parsed"
                 continue
             try:
-                return to_response(parsed, date)
+                return to_response(parsed, date, max_minutes)
             except ValidationError as exc:
                 last_problem = f"the task broke a rule ({exc.error_count()} issue(s))"
                 log.info("Attempt %d rejected: %s", attempt, exc.errors(include_url=False))

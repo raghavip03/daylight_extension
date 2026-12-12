@@ -8,9 +8,21 @@ the extension never sees it.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/v1/tasks/daily` | Bearer token | Body `{"date": "YYYY-MM-DD"}` (the extension's local date). Returns one task. |
+| `POST` | `/v1/tasks/daily` | Bearer token | Body `{"date": "YYYY-MM-DD", "context": {…}}` (local date; `context` optional). Returns one task. |
 | `GET` | `/v1/auth/check` | Bearer token | `204` if the token is valid (used by the Connect form). |
 | `GET` | `/healthz` | none | Liveness probe. Reveals nothing. |
+
+Request `context` (camelCase; unknown fields and anything over the limits get `422`):
+
+```json
+{ "companies":   [{ "name": "…", "status": "interested | applied | interviewing | closed" }],
+  "colleges":    [{ "name": "…", "program": "…", "deadline": "2027-03-01 | null",
+                    "status": "not-started | in-progress | submitted | decision-received" }],
+  "recentTasks": [{ "title": "…", "category": "career", "status": "completed | skipped", "date": "2026-12-10" }],
+  "preferences": { "categories": { "career": "more | normal | less", "…": "…" }, "maxMinutes": 5 } }
+```
+
+Limits: 50 companies, 20 colleges, 14 recent tasks; names up to 100–120 characters.
 
 Response:
 

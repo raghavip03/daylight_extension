@@ -42,14 +42,14 @@ Only checked items are implemented.
 - [x] Server-side LLM integration. Keys only in server environment variables.
 - [x] Extension: one task per local day, cached, kept until completed or skipped, one API call across tabs
 - [x] Connect flow with per-host permission, skip and undo, error backoff and reconnect
-- [ ] Actually deploy to Render (needs your Render and Anthropic accounts; see server/README.md)
+- [x] Deployed to Render
 
-## Phase 5: Personalization
+## Phase 5: Personalization ✅
 
-- [ ] Send companies, colleges, deadlines and goals as context
-- [ ] Task history (completed and skipped) to avoid repeats
-- [ ] Deadline-aware prioritization
-- [ ] Lightweight user preferences
+- [x] Send companies, colleges and deadlines as context (strictly validated, no URLs or notes)
+- [x] Task history (completed and skipped) to avoid repeats
+- [x] Deadline-aware prioritization (days left computed in code; urgent within 30 days)
+- [x] Lightweight user preferences (more or less per category, max task length)
 
 ## Phase 6: Quality and polish
 

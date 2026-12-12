@@ -92,12 +92,15 @@ action, estimated minutes, a short reason, an optional link and a completion sta
 impact statement for your resume." / "Read one paper abstract and write down one research question."
 **Too vague:** "Work on your resume." / "Study ML." / "Apply to jobs."
 
-#### Generation rules (implemented in Phase 4)
+#### Generation rules (implemented in Phases 4 and 5)
 
 - At most one new task per local calendar day, generated on the first visit that needs one.
 - Cache it. Do not call the LLM on every new tab.
 - Keep an unfinished task until it is completed or explicitly skipped. No backlog.
-- Avoid repeating completed tasks. Weigh approaching deadlines. (Phase 5: needs history and context.)
+- Avoid repeating recent tasks; a skipped task means try a different angle.
+- Prefer specific tasks about the person's own companies and applications. Prioritize an
+  unsubmitted application due within 30 days.
+- Follow preferences: more or less of each category, and a maximum task length.
 - Validate structured responses.
 - **Never fabricate** job openings, deadlines or links.
 
@@ -108,10 +111,10 @@ Behavior details:
 - Several open tabs share one task. Only one tab ever calls the API.
 - If generation fails, the card says so and offers **Try again**. It won't retry
   automatically for 10 minutes. A rejected token shows **Reconnect**.
-- Phase 4 tasks use a fixed profile of the person's goals (in `server/app/prompt.py`).
-
-Context the generator will eventually consider: target companies and roles, college
-deadlines and progress, long-term goals, completed and skipped history, preferences.
+- Long-term goals are a fixed profile (in `server/app/prompt.py`). Each request also sends
+  the companies, applications, recent tasks and preferences, but never URLs or notes.
+- **Preferences** (link in the card header): Less / Normal / More for each category, and a
+  maximum task length of 5, 10 or 15 minutes. They apply from the next new task.
 
 ## Design principles
 

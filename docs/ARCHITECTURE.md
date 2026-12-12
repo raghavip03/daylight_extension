@@ -138,10 +138,13 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
 
 | `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed |
 
-| `dailyTask` (v1) | `features/ai-task/taskStore.ts` | no task |
+| `dailyTask` (v2) | `features/ai-task/taskStore.ts` | no task, empty history |
 | `aiBackend` (v1) | `features/ai-task/taskStore.ts` | `null` (not connected) |
+| `taskPreferences` (v1) | `features/ai-task/taskStore.ts` | every category `normal`, 15 minutes |
 
-Planned later: `taskHistory` (Phase 5), `preferences`.
+`dailyTask` v2 added `history` (finished tasks, newest first, at most 30). Its `migrate`
+upgrades v1 data by adding an empty history and keeping everything else, so a Phase 4
+install keeps its current task.
 Validators use the small guards in `utils/validate.ts`. No schema library is needed.
 
 ### URLs
@@ -186,11 +189,11 @@ The card saves an advance in an effect, and nothing is written until the first a
   - `simplified`: no more terms or variable occurrences than the canonical answer.
   These are heuristics. For example, a partially factored `3(2x^2 + 3x)` is accepted.
 
-## AI task generation (implemented in Phase 4)
+## AI task generation (implemented in Phases 4 and 5)
 
 ```text
 Chrome extension (Task of the Day card)
-   │  POST /v1/tasks/daily {"date": local date}
+   │  POST /v1/tasks/daily {"date": local date, "context": {...}}
    │  Authorization: Bearer <DAYLIGHT_API_TOKEN>   (token in chrome.storage.local)
    ▼
 FastAPI on Render (server/)          access token · rate limits · daily cap
@@ -216,8 +219,35 @@ Details are in `server/README.md`. Summary:
 - `app/config.py`: environment only. It fails closed without a strong token or an API key.
 - Deployed with `render.yaml` on Render's native Python runtime (no Docker).
 
-Phase 4 sends **only the date**. The person's goals are a fixed profile in `app/prompt.py`.
-Companies, colleges and task history are Phase 5.
+### Personal context (Phase 5)
+Each request carries a small snapshot of the dashboard. It's one request with the data
+attached, with no tools, retrieval or server database: the data is a few dozen items.
+
+```text
+extension: read storage → buildTaskContext (only needed fields, trimmed to limits)
+server:    strict Pydantic check (extra="forbid", caps) → render_context (days-until in code)
+prompt:    system = fixed profile + rules     user = date + <context>…</context> + ask
+```
+
+- **What is sent.** Companies (name, status), colleges (name, program, deadline,
+  status), the 14 most recent finished tasks (title, category, done/skipped, date) and
+  preferences (`more | normal | less` per category, max minutes 5, 10 or 15). Careers
+  URLs, application URLs, notes and ids are never sent.
+- **Read fresh.** `loadTaskContext` reads every key from storage when a task is generated,
+  not from React state, so edits made in another card or tab a moment earlier are used.
+- **Limits.** 50 companies, 20 colleges and 14 tasks, with per-field lengths. The extension
+  trims to these (closed companies and passed deadlines drop first, and text is clipped by
+  code point). The server rejects anything larger with `422` before any paid call.
+- **Date math in code.** The server computes "in N days" from the request date and flags
+  an unsubmitted application due within 30 days as `URGENT`. A missing deadline is shown
+  as unknown, and the prompt says never to guess it.
+- **Data, not instructions.** User text goes inside `<context>` tags as single lines, with
+  `<` and `>` removed so it can't close a tag. The system prompt says to treat it as data.
+  The output checks (no links, 5–15 minutes, lengths) apply as before.
+- **Max minutes.** The generator rejects and retries a task longer than the preference.
+- `context` is optional, so a date-only request from a Phase 4 extension still works.
+
+The person's long-term goals are still a fixed profile in `app/prompt.py`.
 
 ### Extension
 - `services/taskApi.ts`: `normalizeBackendUrl` (https only, http only for localhost; no
@@ -237,10 +267,13 @@ Companies, colleges and task history are Phase 5.
     one API call.
   - **Backoff.** After a failure, no automatic retry for 10 minutes. After an auth or
     permission error, no automatic retry at all until the user reconnects.
-- `features/ai-task/taskStore.ts`: `dailyTask` and `aiBackend` storage keys, validators, and
-  the claim check.
+- `features/ai-task/taskStore.ts`: `dailyTask`, `aiBackend` and `taskPreferences` storage
+  keys, validators, the v1→v2 migration, the claim check and `loadTaskContext`.
+- `features/ai-task/taskContext.ts`: pure `buildTaskContext` (fields, ordering, limits).
+- `PreferencesForm.tsx`: radio groups drawn as pills, saved on change.
 - `AITaskCard.tsx`: connect form when not connected, task view with complete, skip and
-  undo, a "Preparing…" state, and an error with **Try again** or **Reconnect**.
+  undo, a "Preparing…" state, an error with **Try again** or **Reconnect**, and a
+  **Preferences** panel. When a new task arrives, the finished one moves into history.
 
 ### Secrets
 - `ANTHROPIC_API_KEY` exists only in the server's environment (Render dashboard or local

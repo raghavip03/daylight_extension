@@ -117,7 +117,7 @@ CLAUDE.md                      Points to AGENTS.md
 .github/copilot-instructions.md
 ```
 
-## Current status: Phase 4 complete
+## Current status: Phase 5 complete
 
 Implemented:
 
@@ -137,13 +137,18 @@ Implemented:
 - Task of the Day: one AI-generated task a day from your Daylight API (Claude). Connect
   once with the API address and token. Tasks are cached and shared across tabs. Unfinished
   tasks carry over, and you can complete, skip or undo. Failures back off politely. **Saved.**
+- Personalized tasks: each request includes your companies, applications (with days until
+  each deadline), recent tasks and preferences, so tasks name your actual targets, push
+  urgent applications and avoid repeats. **Preferences** sets more or less of each category
+  and a maximum task length. URLs and notes are never sent.
 
 ## Known limitations
 
 - Task of the Day needs the API deployed (see [server/README.md](server/README.md)). Until
   you connect, the card shows a connect form.
-- Tasks don't yet use your companies, colleges or task history. That's Phase 5, so
-  occasional repeats are possible.
+- After updating the extension to Phase 5, redeploy the API (Render → Manual Deploy).
+  An older server rejects the new request format, and the card says so.
+- Only the 14 most recent tasks are sent, so a much older task can occasionally come back.
 - Rate limits live in server memory: run one instance. A restart resets the counters.
 - Only Algebra I exists so far. After lesson 33 the card says more courses are coming.
 - The "simplified" and "factored" checks are heuristics, so some partially simplified or
@@ -156,5 +161,4 @@ Implemented:
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next: personalization (Phase 5), then testing and
-polish (Phase 6).
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next: testing and polish (Phase 6).

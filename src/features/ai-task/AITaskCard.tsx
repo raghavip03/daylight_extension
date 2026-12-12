@@ -4,19 +4,22 @@ import { useNow } from '../../hooks/useNow'
 import { useStorage } from '../../hooks/useStorage'
 import { TAB_ID } from '../../services/storage'
 import { requestDailyTask, TaskApiError } from '../../services/taskApi'
-import type { DailyTask, TaskCategory } from '../../types'
+import type { DailyTask } from '../../types'
 import { toLocalDateKey } from '../../utils/date'
 import ConnectForm from './ConnectForm'
+import { CATEGORY_LABELS } from './labels'
+import PreferencesForm from './PreferencesForm'
 import { decide, EMPTY_TASK_STATE, failGeneration, finishGeneration, setTaskStatus, startGeneration } from './taskEngine'
-import { AI_BACKEND_KEY, DAILY_TASK_KEY, wonGenerationClaim } from './taskStore'
+import {
+  AI_BACKEND_KEY,
+  DAILY_TASK_KEY,
+  DEFAULT_PREFERENCES,
+  loadTaskContext,
+  TASK_PREFERENCES_KEY,
+  wonGenerationClaim,
+} from './taskStore'
 
-const CATEGORY_LABELS: Record<TaskCategory, string> = {
-  career: 'Career',
-  college: "Master's Application",
-  research: 'Research',
-  learning: 'Learning',
-}
-
+const headerLink = 'text-xs text-ink-faint hover:text-sage-deep'
 const linkButton = 'rounded-full px-2 py-1 text-sm text-ink-muted transition-colors hover:bg-sage-soft hover:text-sage-deep'
 
 interface TaskViewProps {
@@ -107,9 +110,11 @@ export default function AITaskCard() {
   const today = toLocalDateKey(now)
   const [config, setConfig, configStatus] = useStorage(AI_BACKEND_KEY, null)
   const [state, setState, stateStatus] = useStorage(DAILY_TASK_KEY, EMPTY_TASK_STATE)
-  const [editingConnection, setEditingConnection] = useState(false)
+  const [preferences, setPreferences, preferencesStatus] = useStorage(TASK_PREFERENCES_KEY, DEFAULT_PREFERENCES)
+  const [panel, setPanel] = useState<'none' | 'connection' | 'preferences'>('none')
+  const editingConnection = panel === 'connection'
   const inFlight = useRef(false)
-  const ready = configStatus === 'ready' && stateStatus === 'ready'
+  const ready = configStatus === 'ready' && stateStatus === 'ready' && preferencesStatus === 'ready'
   const decision = decide(state, today, now.getTime())
 
   const generate = useCallback(async () => {
@@ -118,7 +123,8 @@ export default function AITaskCard() {
     setState((prev) => startGeneration({ ...prev, lastError: null }, Date.now(), TAB_ID))
     try {
       if (!(await wonGenerationClaim())) return // another tab is generating; its result syncs here
-      const task = await requestDailyTask(config, today)
+      const context = await loadTaskContext(new Date())
+      const task = await requestDailyTask(config, today, context)
       setState((prev) => finishGeneration(prev, task, today))
     } catch (error) {
       const info =
@@ -165,14 +171,22 @@ export default function AITaskCard() {
           initial={config}
           onConnected={(next) => {
             setConfig(() => next)
-            setEditingConnection(false)
+            setPanel('none')
             // A reconnect after an auth error should retry right away.
             setState((prev) => ({ ...prev, lastError: null }))
           }}
-          onDisconnect={config ? () => { setConfig(() => null); setEditingConnection(false) } : undefined}
-          onCancel={config ? () => setEditingConnection(false) : undefined}
+          onDisconnect={config ? () => { setConfig(() => null); setPanel('none') } : undefined}
+          onCancel={config ? () => setPanel('none') : undefined}
         />
       </>
+    )
+  } else if (panel === 'preferences') {
+    body = (
+      <PreferencesForm
+        preferences={preferences}
+        onChange={(next) => setPreferences(() => next)}
+        onDone={() => setPanel('none')}
+      />
     )
   } else {
     body = (
@@ -193,7 +207,7 @@ export default function AITaskCard() {
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-field bg-clay-soft px-3 py-2 text-sm text-clay" role="alert">
             <span>{error.message}</span>
             {error.kind === 'unauthorized' || error.kind === 'permission' ? (
-              <button type="button" onClick={() => setEditingConnection(true)} className="font-medium underline-offset-2 hover:underline">
+              <button type="button" onClick={() => setPanel('connection')} className="font-medium underline-offset-2 hover:underline">
                 Reconnect
               </button>
             ) : (
@@ -225,10 +239,15 @@ export default function AITaskCard() {
           <Sparkles aria-hidden="true" className="size-4 text-sage" strokeWidth={1.75} />
           Task of the Day
         </h2>
-        {ready && config && !editingConnection && (
-          <button type="button" onClick={() => setEditingConnection(true)} className="text-xs text-ink-faint hover:text-sage-deep">
-            Connection
-          </button>
+        {ready && config && panel === 'none' && (
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setPanel('preferences')} className={headerLink}>
+              Preferences
+            </button>
+            <button type="button" onClick={() => setPanel('connection')} className={headerLink}>
+              Connection
+            </button>
+          </div>
         )}
       </div>
       {body}

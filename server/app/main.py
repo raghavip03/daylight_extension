@@ -79,7 +79,7 @@ def create_app(settings: Settings | None = None, generator: TaskGenerator | None
                     headers={"Retry-After": str(limiter.retry_after("generate"))},
                 )
         try:
-            return generator.generate(body.date)
+            return generator.generate(body.date, body.context)
         except GenerationError as exc:
             return JSONResponse({"detail": str(exc)}, status_code=status.HTTP_502_BAD_GATEWAY)
 

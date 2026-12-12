@@ -1,4 +1,4 @@
-import { TASK_CATEGORIES, type AiBackendConfig, type DailyTask, type TaskErrorInfo } from '../types'
+import { TASK_CATEGORIES, type AiBackendConfig, type DailyTask, type TaskContextPayload, type TaskErrorInfo } from '../types'
 import { isDateKey, isOneOf, isRecord } from '../utils/validate'
 
 /**
@@ -73,6 +73,10 @@ async function call(config: AiBackendConfig, path: string, init: RequestInit = {
     .catch(() => undefined)
   if (response.status === 401) throw new TaskApiError('unauthorized', 'The API rejected the access token.')
   if (response.status === 429) throw new TaskApiError('rate-limited', detail ?? 'Too many requests. Try again later.')
+  if (response.status === 422) {
+    // Usually an API deployed before this extension version: redeploy the server.
+    throw new TaskApiError('server', "The API didn't accept the request. It may need redeploying to match this version.")
+  }
   throw new TaskApiError('server', detail ?? `The API returned an error (${response.status}).`)
 }
 
@@ -103,12 +107,19 @@ function parseTaskResponse(raw: unknown): DailyTask | undefined {
   }
 }
 
-/** Asks the API for today's task. `today` is the local date key (YYYY-MM-DD). */
-export async function requestDailyTask(config: AiBackendConfig, today: string): Promise<DailyTask> {
+/**
+ * Asks the API for today's task. `today` is the local date key (YYYY-MM-DD);
+ * `context` is the personal snapshot from buildTaskContext.
+ */
+export async function requestDailyTask(
+  config: AiBackendConfig,
+  today: string,
+  context: TaskContextPayload,
+): Promise<DailyTask> {
   const response = await call(config, '/v1/tasks/daily', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ date: today }),
+    body: JSON.stringify({ date: today, context }),
   })
   const task = parseTaskResponse(await response.json().catch(() => undefined))
   if (!task) throw new TaskApiError('invalid-response', 'The API returned a task in an unexpected format.')

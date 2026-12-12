@@ -1,6 +1,24 @@
 import { readValue, TAB_ID, type StorageKey } from '../../services/storage'
-import { TASK_CATEGORIES, type AiBackendConfig, type DailyTask, type DailyTaskState, type TaskErrorInfo } from '../../types'
-import { isDateKey, isOneOf, isOptionalString, isRecord } from '../../utils/validate'
+import { COLLEGES_KEY, DEFAULT_COLLEGES } from '../colleges/collegesStore'
+import { COMPANIES_KEY } from '../companies/companiesStore'
+import { EMPTY_TASK_STATE } from './taskEngine'
+import { buildTaskContext } from './taskContext'
+import {
+  CATEGORY_WEIGHTS,
+  MAX_MINUTES_OPTIONS,
+  TASK_CATEGORIES,
+  type AiBackendConfig,
+  type CategoryWeight,
+  type DailyTask,
+  type DailyTaskState,
+  type MaxMinutes,
+  type TaskCategory,
+  type TaskContextPayload,
+  type TaskErrorInfo,
+  type TaskHistoryEntry,
+  type TaskPreferences,
+} from '../../types'
+import { isDateKey, isOneOf, isOptionalString, isRecord, parseArray } from '../../utils/validate'
 
 function parseTask(raw: unknown): DailyTask | undefined {
   if (!isRecord(raw)) return undefined
@@ -21,10 +39,20 @@ function parseError(raw: unknown): TaskErrorInfo | null | undefined {
   return isOneOf(ERROR_KINDS, raw.kind) ? { at: raw.at, kind: raw.kind, message: raw.message } : undefined
 }
 
+function parseHistoryEntry(raw: unknown): TaskHistoryEntry | undefined {
+  if (!isRecord(raw)) return undefined
+  const { title, category, status, date } = raw
+  if (typeof title !== 'string' || !isOneOf(TASK_CATEGORIES, category)) return undefined
+  if (!isOneOf(['completed', 'skipped'] as const, status) || !isDateKey(date)) return undefined
+  return { title, category, status, date }
+}
+
 function parseState(raw: unknown): DailyTaskState | undefined {
   if (!isRecord(raw)) return undefined
   const task = raw.task === null ? null : parseTask(raw.task)
   if (task === undefined) return undefined
+  const history = parseArray(raw.history, parseHistoryEntry)
+  if (history === undefined) return undefined
   if (raw.lastGeneratedDate !== null && !isDateKey(raw.lastGeneratedDate)) return undefined
   const generation = raw.generation
   let parsedGeneration: DailyTaskState['generation'] = null
@@ -34,10 +62,51 @@ function parseState(raw: unknown): DailyTaskState | undefined {
   }
   const lastError = parseError(raw.lastError)
   if (lastError === undefined) return undefined
-  return { task, lastGeneratedDate: raw.lastGeneratedDate, generation: parsedGeneration, lastError }
+  return { task, history, lastGeneratedDate: raw.lastGeneratedDate, generation: parsedGeneration, lastError }
 }
 
-export const DAILY_TASK_KEY: StorageKey<DailyTaskState> = { name: 'dailyTask', version: 1, parse: parseState }
+/** v1 (Phase 4) had no history. Everything else is kept as it was. */
+function migrateState(data: unknown, fromVersion: number): unknown {
+  if (fromVersion === 1 && isRecord(data)) return { ...data, history: [] }
+  return undefined
+}
+
+export const DAILY_TASK_KEY: StorageKey<DailyTaskState> = {
+  name: 'dailyTask',
+  version: 2,
+  parse: parseState,
+  migrate: migrateState,
+}
+
+export const DEFAULT_PREFERENCES: TaskPreferences = {
+  categories: { career: 'normal', college: 'normal', research: 'normal', learning: 'normal' },
+  maxMinutes: 15,
+}
+
+function isMaxMinutes(value: unknown): value is MaxMinutes {
+  return MAX_MINUTES_OPTIONS.some((option) => option === value)
+}
+
+function weightOf(categories: Record<string, unknown>, category: TaskCategory): CategoryWeight | undefined {
+  const value = categories[category]
+  return isOneOf(CATEGORY_WEIGHTS, value) ? value : undefined
+}
+
+function parsePreferences(raw: unknown): TaskPreferences | undefined {
+  if (!isRecord(raw) || !isRecord(raw.categories) || !isMaxMinutes(raw.maxMinutes)) return undefined
+  const career = weightOf(raw.categories, 'career')
+  const college = weightOf(raw.categories, 'college')
+  const research = weightOf(raw.categories, 'research')
+  const learning = weightOf(raw.categories, 'learning')
+  if (!career || !college || !research || !learning) return undefined
+  return { categories: { career, college, research, learning }, maxMinutes: raw.maxMinutes }
+}
+
+export const TASK_PREFERENCES_KEY: StorageKey<TaskPreferences> = {
+  name: 'taskPreferences',
+  version: 1,
+  parse: parsePreferences,
+}
 
 function parseConfig(raw: unknown): AiBackendConfig | null | undefined {
   if (raw === null) return null
@@ -66,4 +135,25 @@ export async function wonGenerationClaim(): Promise<boolean> {
   await new Promise((resolve) => window.setTimeout(resolve, CLAIM_SETTLE_MS))
   const result = await readValue(DAILY_TASK_KEY)
   return result.kind === 'ok' && result.value.generation?.tab === TAB_ID
+}
+
+async function readOr<T>(key: StorageKey<T>, fallback: T): Promise<T> {
+  const result = await readValue(key)
+  return result.kind === 'ok' ? result.value : fallback
+}
+
+/**
+ * Reads the latest companies, colleges, task history and preferences straight
+ * from storage (not from React state, which may lag edits made in other cards
+ * or tabs) and builds the context for a task request. Missing data falls back
+ * to the same defaults the cards display.
+ */
+export async function loadTaskContext(today: Date): Promise<TaskContextPayload> {
+  const [companies, colleges, state, preferences] = await Promise.all([
+    readOr(COMPANIES_KEY, []),
+    readOr(COLLEGES_KEY, DEFAULT_COLLEGES),
+    readOr(DAILY_TASK_KEY, EMPTY_TASK_STATE),
+    readOr(TASK_PREFERENCES_KEY, DEFAULT_PREFERENCES),
+  ])
+  return buildTaskContext({ companies, colleges, state, preferences, today })
 }

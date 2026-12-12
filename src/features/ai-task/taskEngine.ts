@@ -1,4 +1,4 @@
-import type { DailyTask, DailyTaskState, TaskErrorInfo } from '../../types'
+import type { DailyTask, DailyTaskState, TaskErrorInfo, TaskHistoryEntry } from '../../types'
 
 /**
  * Task of the Day rules (docs/PRODUCT.md). Pure functions, no React or storage.
@@ -10,7 +10,16 @@ import type { DailyTask, DailyTaskState, TaskErrorInfo } from '../../types'
  *   tabs wait while one tab generates, and failures back off before retrying.
  */
 
-export const EMPTY_TASK_STATE: DailyTaskState = { task: null, lastGeneratedDate: null, generation: null, lastError: null }
+export const EMPTY_TASK_STATE: DailyTaskState = {
+  task: null,
+  history: [],
+  lastGeneratedDate: null,
+  generation: null,
+  lastError: null,
+}
+
+/** How many finished tasks to keep. Only the most recent few are sent to the API. */
+export const HISTORY_LIMIT = 30
 
 /** A tab that crashed mid-generation releases its lock after this long. */
 export const GENERATION_LOCK_MS = 120_000
@@ -40,10 +49,18 @@ export function startGeneration(state: DailyTaskState, now: number, tab: string)
   return { ...state, generation: { startedAt: now, tab } }
 }
 
+/** The history entry for a finished task, or undefined if it is still pending. */
+export function toHistoryEntry(task: DailyTask): TaskHistoryEntry | undefined {
+  if (task.status === 'pending') return undefined
+  return { title: task.title, category: task.category, status: task.status, date: task.createdDate }
+}
+
 export function finishGeneration(state: DailyTaskState, task: DailyTask, today: string): DailyTaskState {
   // If another tab already saved today's task, keep it so every tab shows the same one.
   if (state.lastGeneratedDate === today && state.task) return { ...state, generation: null }
-  return { task, lastGeneratedDate: today, generation: null, lastError: null }
+  const finished = state.task ? toHistoryEntry(state.task) : undefined
+  const history = finished ? [finished, ...state.history].slice(0, HISTORY_LIMIT) : state.history
+  return { task, history, lastGeneratedDate: today, generation: null, lastError: null }
 }
 
 export function failGeneration(state: DailyTaskState, error: Omit<TaskErrorInfo, 'at'>, now: number): DailyTaskState {
