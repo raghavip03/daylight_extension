@@ -52,6 +52,9 @@ interface StorageBackend {
   readonly supportsSync: boolean
   read(area: Area, name: string): Promise<unknown>
   write(area: Area, name: string, value: unknown): Promise<void>
+  remove(area: Area, name: string): Promise<void>
+  /** All stored names in an area. */
+  names(area: Area): Promise<string[]>
   /** Calls back whenever `name` changes in any area. */
   subscribe(name: string, onChange: () => void): () => void
 }
@@ -81,6 +84,12 @@ const chromeBackend: StorageBackend = {
   async write(area, name, value) {
     await chrome.storage[area].set({ [name]: value })
   },
+  async remove(area, name) {
+    await chrome.storage[area].remove(name)
+  },
+  async names(area) {
+    return Object.keys(await chrome.storage[area].get(null))
+  },
   subscribe(name, onChange) {
     const listener = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if ((area === 'local' || area === 'sync') && name in changes) onChange()
@@ -104,6 +113,12 @@ const localStorageBackend: StorageBackend = {
   },
   async write(_area, name, value) {
     window.localStorage.setItem(name, JSON.stringify(value))
+  },
+  async remove(_area, name) {
+    window.localStorage.removeItem(name)
+  },
+  async names() {
+    return Array.from({ length: window.localStorage.length }, (_, i) => window.localStorage.key(i) ?? '')
   },
   subscribe(name, onChange) {
     // The `storage` event only fires in *other* tabs, which is what we want.
@@ -222,7 +237,18 @@ export async function readValue<T>(key: StorageKey<T>): Promise<ReadResult<T>> {
   return result
 }
 
-export async function writeValue<T>(key: StorageKey<T>, value: T): Promise<void> {
+/**
+ * Subscribers in this tab, by storage name. Storage change events only reach other
+ * tabs (this tab's own writes are filtered out by `writer`), so two components using
+ * the same key in one tab are told about each other's writes here.
+ */
+const sameTabListeners = new Map<string, Set<{ subscriber: symbol; notify: (value: unknown) => void }>>()
+
+/**
+ * Saves a value. `subscriber` identifies the component writing it (see subscribeValue),
+ * so other subscribers in this tab are notified and the writer itself is not.
+ */
+export async function writeValue<T>(key: StorageKey<T>, value: T, subscriber?: symbol): Promise<void> {
   const envelope: Envelope = {
     schemaVersion: key.version,
     data: value,
@@ -230,6 +256,9 @@ export async function writeValue<T>(key: StorageKey<T>, value: T): Promise<void>
     updatedAt: new Date().toISOString(),
   }
   const name = storageName(key)
+  for (const listener of sameTabListeners.get(name) ?? []) {
+    if (listener.subscriber !== subscriber) listener.notify(value)
+  }
   await backend().write('local', name, envelope)
   if (usesSync(key)) scheduleSync(name)
 }
@@ -239,8 +268,21 @@ export async function writeValue<T>(key: StorageKey<T>, value: T): Promise<void>
  * part of the extension changes the key. Changes written by this tab are
  * filtered out.
  */
-export function subscribeValue<T>(key: StorageKey<T>, onChange: (value: T | undefined) => void): () => void {
-  return backend().subscribe(storageName(key), () => {
+export function subscribeValue<T>(
+  key: StorageKey<T>,
+  onChange: (value: T | undefined) => void,
+  subscriber: symbol = Symbol('subscriber'),
+): () => void {
+  const name = storageName(key)
+  const listener = {
+    subscriber,
+    // Re-validated, so a listener never sees a value of the wrong shape.
+    notify: (value: unknown) => onChange(key.parse(value)),
+  }
+  const listeners = sameTabListeners.get(name) ?? new Set()
+  listeners.add(listener)
+  sameTabListeners.set(name, listeners)
+  const unsubscribe = backend().subscribe(name, () => {
     resolve(key)
       .then(({ result }) => {
         if (result.kind === 'ok') {
@@ -253,6 +295,41 @@ export function subscribeValue<T>(key: StorageKey<T>, onChange: (value: T | unde
       })
       .catch((error: unknown) => console.error(`[storage] could not read update for "${storageName(key)}"`, error))
   })
+  return () => {
+    listeners.delete(listener)
+    unsubscribe()
+  }
+}
+
+/**
+ * Names of stored keys (without the "daylight:" prefix) that start with `prefix`, from
+ * this computer and from sync. Backups of invalid data are left out.
+ */
+export async function listKeyNames(prefix: string): Promise<string[]> {
+  const areas: Area[] = backend().supportsSync ? ['local', 'sync'] : ['local']
+  const all = (await Promise.all(areas.map((area) => backend().names(area)))).flat()
+  const full = STORAGE_PREFIX + prefix
+  const names = all.filter((name) => name.startsWith(full) && !name.includes(':invalid-backup:'))
+  return [...new Set(names)].map((name) => name.slice(STORAGE_PREFIX.length))
+}
+
+/**
+ * Stops syncing a key while keeping its data: the newest valid copy is saved locally
+ * first, then the synced copy is removed. Used to keep old notes out of Chrome's small
+ * sync quota. No-op outside the extension.
+ */
+export async function keepLocalOnly<T>(key: StorageKey<T>): Promise<void> {
+  if (!backend().supportsSync) return
+  const name = storageName(key)
+  const synced = await backend().read('sync', name)
+  if (synced === undefined) return
+  const local = await backend().read('local', name)
+  const syncedIsValid = decode(key, synced).kind === 'ok'
+  if (syncedIsValid && (local === undefined || savedAt(synced) > savedAt(local))) {
+    await backend().write('local', name, synced)
+  }
+  // Remove only when a valid copy is safe on this computer.
+  if (decode(key, await backend().read('local', name)).kind === 'ok') await backend().remove('sync', name)
 }
 
 // ---------- copying local values to sync

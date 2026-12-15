@@ -118,6 +118,13 @@ chrome.storage.local  (extension)   │   localStorage  (npm run dev / preview)
   either way.
 - `writer` is a per-page-load id. `subscribeValue` ignores changes this tab wrote, so
   `chrome.storage.onChanged` echoes can't revert fast typing.
+- **Same-tab updates.** Storage events don't announce a tab's own writes, so `writeValue`
+  tells this tab's other subscribers of the same key directly (re-validated with `parse`),
+  skipping the writer. This matters because some keys have several readers: for example
+  `aiBackend` is read by the task and coding cards, and `taskPreferences` by the task card
+  and the notes panel.
+- `listKeyNames(prefix)` lists stored keys (local and sync); `keepLocalOnly(key)` saves the
+  newest valid copy locally, then removes the synced one.
 
 ### Sync between computers
 Keys marked `sync: true` (everything except `aiBackend`) also live in
@@ -170,8 +177,11 @@ time, so:
 | `colleges` (v1) | `features/colleges/collegesStore.ts` | `data/colleges.json` (validated at startup) | yes |
 | `mathProgress` (v1) | `features/math/mathStore.ts` | first lesson, nothing completed | yes |
 | `dailyTask` (v2) | `features/ai-task/taskStore.ts` | no task, empty history | yes |
-| `taskPreferences` (v1) | `features/ai-task/taskStore.ts` | every category `normal`, 15 minutes | yes |
+| `taskPreferences` (v2) | `features/ai-task/taskStore.ts` | every category `normal`, 15 minutes, notes on | yes |
 | `aiBackend` (v1) | `features/ai-task/taskStore.ts` | `null` (not connected) | no (credential) |
+| `codingProgress` (v1) | `features/coding/codingStore.ts` | nothing saved until the first answer | yes |
+| `note:YYYY-MM-DD` (v1) | `features/notes/notesStore.ts` | empty | last 7 days only |
+| `codingSession` (v1) | `features/coding/codingStore.ts` | `null` | no (can outgrow a sync item) |
 
 `dailyTask` v2 added `history` (finished tasks, newest first, at most 14). Its `migrate`
 upgrades v1 data by adding an empty history and keeping everything else, so a Phase 4
@@ -220,6 +230,80 @@ The card saves an advance in an effect, and nothing is written until the first a
   - `simplified`: no more terms or variable occurrences than the canonical answer.
   These are heuristics. For example, a partially factored `3(2x^2 + 3x)` is accepted.
 
+## Notes
+
+- **Storage.** One key per local day, `note:YYYY-MM-DD`, holding plain text (at most 4,000
+  characters, under sync's 8 KB per item). `noteKey(date, today)` caches keys so React
+  effects see a stable object. A key syncs only while its date is within the last 7 days,
+  so reading an old note never re-uploads it.
+- **Keeping sync small.** On load, `pruneOldNotesFromSync` calls `keepLocalOnly` for notes
+  older than a week: their data stays on this computer and leaves Chrome sync's ~100 KB
+  quota.
+- **Panel** (`NotesPanel.tsx`), opened from the header's **Notes** button:
+  - **Layout:** a fixed `aside` with today's note and up to 30 earlier days, which are
+    read-only `details`.
+  - **Opening:** it becomes visible at once, so focus can move into the note; only the
+    slide animates, and only when motion is allowed.
+  - **Closing:** Escape or the close button closes it and returns focus to the button.
+  - **When closed:** it is `invisible`, so it can't be tabbed into.
+- **In the task.** With `taskPreferences.useNotes` on (v2; v1 data migrates with notes on),
+  `loadTaskContext` reads the last 7 days of non-empty notes. `buildTaskContext` sends at
+  most 7, newest first, each clipped to 2,000 characters; `useNotes` itself stays in the
+  extension. The server validates them (at most 7, 1–2,000 characters, unknown fields
+  → `422`). It renders them in a `<notes>` block inside `<context>`, with `<` and `>`
+  removed. The system prompt says to build on them when relevant, not to repeat private
+  details at length, and to treat them as data.
+
+## Daily Coding
+
+```text
+coding.json (44 exercises, CTCI order) ──► exercises.ts (validated; each must pass its own check)
+codingEngine.ts: today's exercise ◄── codingProgress (synced)
+answer ──► codingCheck.ts (exact) ──► completes the day for choice / predict / matching fill
+       └─► POST /v1/coding/review ──► verdict + feedback + follow-up ──► codingSession (local)
+```
+
+- **Content.** `scripts/gen_coding.py` holds the exercises and writes `src/data/coding.json`,
+  but only after running every one: predict snippets must print the stated output, each
+  fill-in answer and accepted variant must pass tests, and each reference solution must
+  pass tests. The extension then checks again at load: an exercise that doesn't accept
+  its own answer is skipped.
+- **Kinds.**
+  - `choice`: pick an option (patterns, complexity, bug-spotting).
+  - `fill`: one `____` blank.
+  - `predict`: type the exact output.
+  - `write`: write a function. Code can't run in an MV3 page (no `eval`), so it is judged
+    by the review or your own rating.
+- **Exact checks** (`codingCheck.ts`).
+  - **Predict:** compares output ignoring spacing after commas and inside brackets, and
+    quote style.
+  - **Fill:** compares without whitespace or a trailing colon.
+  - **Other correct spellings** of a fill-in go to the review, which may mark them correct.
+- **Progression** (`codingEngine.ts`, pure and idempotent).
+  - **Daily rules:** same as math. One exercise a day; an unanswered one carries over; the
+    next one comes the following day.
+  - **Spaced review:** a verdict other than correct schedules a review 3 days later
+    (7 days after a missed review). Due reviews come before new exercises.
+  - **First visit:** progress isn't saved until the first answer. The card resolves, then
+    completes, so no defaults are written on load.
+- **Completion.** Choice and predict complete the day on submit with the exact verdict. Fill
+  completes at once if it matches, otherwise with the review's verdict. Write completes
+  with the review's verdict. Without a review (not connected, or it failed), fill and write
+  end with a self-rating.
+- **Conversation.** `codingSession` holds today's turns: the main answer, then up to three
+  follow-up replies, each with its review. It's keyed by `exerciseId@since`, so a later
+  review of the same exercise starts fresh. It's stored locally only. A turn whose review
+  didn't arrive (closed tab, error) shows **Get feedback** / **Try again**.
+- **Server** (`server/app/coding.py`). A strict request model (length caps, at most 3
+  earlier turns, unknown fields → `422`) with its own rate limits (`REVIEWS_PER_HOUR` /
+  `REVIEWS_PER_DAY`). The data is sent as JSON inside tags with `</` escaped. Structured
+  output `{verdict, feedback, follow_up}` runs at `effort: "low"`. The server enforces:
+  - the exact check decides the main verdict for choice and predict,
+  - no follow-up after the third,
+  - no links.
+
+  `app/claude.py` holds the call and error handling shared with task generation.
+
 ## AI task generation (implemented in Phases 4 and 5)
 
 ```text
@@ -261,8 +345,9 @@ prompt:    system = fixed profile + rules     user = date + <context>…</contex
 ```
 
 - **What is sent.** Companies (name, status), colleges (name, program, deadline,
-  status), the 14 most recent finished tasks (title, category, done/skipped, date) and
-  preferences (`more | normal | less` per category, max minutes 5, 10 or 15). Careers
+  status), the 14 most recent finished tasks (title, category, done/skipped, date),
+  preferences (`more | normal | less` per category, max minutes 5, 10 or 15) and, when
+  enabled, the last week's notes (see Notes). Careers
   URLs, application URLs, notes and ids are never sent.
 - **Read fresh.** `loadTaskContext` reads every key from storage when a task is generated,
   not from React state, so edits made in another card or tab a moment earlier are used.

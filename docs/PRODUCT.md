@@ -77,6 +77,53 @@ answer, optional hint and step-by-step explanation, plus a completion status.
 - After solving, the card shows the worked solution and "Your next lesson unlocks tomorrow".
 - Progress is shown as "Algebra I · 6/33". This is position, not a streak.
 
+### Daily Coding
+
+One short Python exercise a day for LeetCode-style interviews. It isn't about grinding
+solutions: it builds pattern recognition and the small fundamentals you need to write
+code fluently.
+
+- **44 original exercises** in Cracking the Coding Interview chapter order: Big O, Arrays
+  and Strings, Linked Lists, Stacks and Queues, Trees and Graphs, Bit Manipulation,
+  Recursion and DP, Sorting and Searching. They are written for Daylight, not copied
+  from the book.
+- **Four formats, mixed:**
+  - **pick the pattern or complexity**, with an optional "why",
+  - **fill in the missing line or expression**,
+  - **predict the output** (or spot the bug),
+  - **write a small function**.
+- **Exact checks where possible.** Multiple-choice and predict-the-output answers are
+  checked instantly and exactly. A fill-in that matches is correct at once; anything else
+  is judged by the review.
+- **AI review after every answer** (needs the Daylight API). Claude gives a verdict, 2–4
+  sentences of specific feedback (correctness, edge cases, complexity, idiomatic Python),
+  and one follow-up question. You can reply to up to three follow-ups a day; each reply
+  is reviewed too.
+- **The answer and explanation are always shown** after you answer, so a missed exercise
+  still teaches.
+- **Spaced review.** A missed or partly-right exercise comes back 3 days later, then every
+  7 days until you get it right. Due reviews come before new exercises.
+- **One a day, no pile-up.** It follows Daily Math's rules: an unanswered exercise stays
+  until it's answered, and the next one unlocks the next day. Progress shows as
+  "Arrays and Strings · 7/44", not a streak.
+- **Without the API,** exact checks still work, and fill-in or write-it answers end with a
+  quick self-rating (Got it / Partly / Missed it) against the reference solution.
+
+### Notes
+
+A side panel for daily notes, opened with the **Notes** button in the header.
+
+- **One note per day**, saved as you type, up to 4,000 characters. Earlier days are listed
+  below to read back.
+- **Notes feed the Task of the Day.** With **Use my notes** on (Preferences, on by default),
+  the last 7 days of notes go with each task request, so tasks can build on what you've
+  been working on, thinking about or stuck on. Tasks are made on your first new tab of the
+  day, so yesterday's reflections usually shape today's task.
+- **Sync:** the last 7 days of notes sync between computers. Older notes stay on each
+  computer that has them, which keeps within Chrome sync's small quota.
+- **Panel behavior:** Escape or the close button closes it and returns focus to the
+  **Notes** button.
+
 ### Google Search
 Search input with an icon. Enter or the button opens
 `https://www.google.com/search?q=<encoded query>`. Empty or whitespace-only input does

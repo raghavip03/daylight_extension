@@ -57,6 +57,23 @@ Only checked items are implemented.
 - [x] Web Store package: icons, screenshots, promo tile, privacy policy, `npm run package`
 - [ ] Publish as unlisted (needs your developer account; see store/LISTING.md)
 
+## Daily Coding ✅
+
+- [x] 44 original Python exercises in CTCI chapter order, verified by running them
+  (`scripts/gen_coding.py`)
+- [x] Four formats: pick the pattern, fill in the code, predict the output or bug, write it
+- [x] Exact local checks, plus AI review and up to three follow-ups (`POST /v1/coding/review`)
+- [x] Spaced review of missed exercises (3 days, then every 7)
+- [ ] Later: more exercises per chapter, and CTCI's remaining chapters
+  (Math and Logic Puzzles, Object-Oriented Design, System Design)
+
+## Notes ✅
+
+- [x] Notes side panel: one note per day, saved as you type, earlier days to read back
+- [x] Last week's notes sent with task requests (switchable in Preferences), with server-side
+  validation and a `<notes>` block marked as data
+- [x] Per-day keys; only the last week syncs, older notes stay local
+
 ## Phase 6: Quality and polish
 
 - [ ] Unit tests for `mathEngine`, `answerCheck`, `expression`, `utils/date` and storage

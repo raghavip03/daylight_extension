@@ -1,4 +1,5 @@
 import type { College, Company, DailyTaskState, TaskContextPayload, TaskPreferences } from '../../types'
+import { NOTE_CONTEXT_LENGTH, RECENT_NOTE_DAYS, type NoteEntry } from '../notes/notesStore'
 import { sortByDeadline } from '../colleges/collegesStore'
 import { HISTORY_LIMIT, toHistoryEntry } from './taskEngine'
 
@@ -26,6 +27,8 @@ export interface TaskContextInput {
   colleges: College[]
   state: DailyTaskState
   preferences: TaskPreferences
+  /** Recent non-empty notes, newest first (already filtered by date). */
+  notes?: NoteEntry[]
   today: Date
 }
 
@@ -34,7 +37,7 @@ function clip(text: string, max: number): string {
   return Array.from(text.trim()).slice(0, max).join('')
 }
 
-export function buildTaskContext({ companies, colleges, state, preferences, today }: TaskContextInput): TaskContextPayload {
+export function buildTaskContext({ companies, colleges, state, preferences, notes = [], today }: TaskContextInput): TaskContextPayload {
   const namedCompanies = companies.filter((company) => company.name.trim() !== '')
   // Closed companies go last, so they are the first dropped when over the limit.
   const orderedCompanies = [
@@ -67,6 +70,12 @@ export function buildTaskContext({ companies, colleges, state, preferences, toda
       ...task,
       title: clip(task.title, CONTEXT_LIMITS.taskTitle),
     })),
-    preferences,
+    preferences: { categories: preferences.categories, maxMinutes: preferences.maxMinutes },
+    notes: preferences.useNotes
+      ? notes
+          .filter((note) => note.text.trim() !== '')
+          .slice(0, RECENT_NOTE_DAYS)
+          .map((note) => ({ date: note.date, text: clip(note.text, NOTE_CONTEXT_LENGTH) }))
+      : [],
   }
 }

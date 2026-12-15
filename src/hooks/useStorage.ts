@@ -11,7 +11,8 @@ export type StorageStatus = 'loading' | 'ready'
  *   written over data that simply hasn't been read yet.
  * - `defaultValue` is used when nothing is stored (or the stored value is
  *   invalid). Defaults are *not* written back until the user changes something.
- * - Changes made in other open tabs are applied live.
+ * - Changes made in other open tabs, and by other components using the same key in
+ *   this tab, are applied live.
  */
 export function useStorage<T>(key: StorageKey<T>, defaultValue: T) {
   const [value, setState] = useState<T>(defaultValue)
@@ -21,6 +22,9 @@ export function useStorage<T>(key: StorageKey<T>, defaultValue: T) {
   const statusRef = useRef(status)
   // Defaults are captured once; callers often pass fresh object literals.
   const defaultRef = useRef(defaultValue)
+  // Identifies this hook to storage, so other components using the same key in this
+  // tab hear about its writes (and it doesn't hear its own).
+  const subscriberRef = useRef(Symbol('useStorage'))
 
   useEffect(() => {
     let cancelled = false
@@ -29,9 +33,13 @@ export function useStorage<T>(key: StorageKey<T>, defaultValue: T) {
       setState(next)
     }
 
-    const unsubscribe = subscribeValue(key, (next) => {
-      if (!cancelled && statusRef.current === 'ready') apply(next ?? defaultRef.current)
-    })
+    const unsubscribe = subscribeValue(
+      key,
+      (next) => {
+        if (!cancelled && statusRef.current === 'ready') apply(next ?? defaultRef.current)
+      },
+      subscriberRef.current,
+    )
 
     readValue(key)
       .then((result) => {
@@ -61,7 +69,7 @@ export function useStorage<T>(key: StorageKey<T>, defaultValue: T) {
       const next = update(valueRef.current)
       valueRef.current = next
       setState(next)
-      writeValue(key, next).catch((error: unknown) => {
+      writeValue(key, next, subscriberRef.current).catch((error: unknown) => {
         console.error(`[useStorage] could not save "${key.name}"`, error)
       })
     },

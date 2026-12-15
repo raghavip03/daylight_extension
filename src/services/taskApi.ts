@@ -1,4 +1,13 @@
-import { TASK_CATEGORIES, type AiBackendConfig, type DailyTask, type TaskContextPayload, type TaskErrorInfo } from '../types'
+import {
+  CODING_VERDICTS,
+  TASK_CATEGORIES,
+  type AiBackendConfig,
+  type CodeReviewRequest,
+  type CodingReview,
+  type DailyTask,
+  type TaskContextPayload,
+  type TaskErrorInfo,
+} from '../types'
 import { isDateKey, isOneOf, isRecord } from '../utils/validate'
 
 /**
@@ -124,4 +133,24 @@ export async function requestDailyTask(
   const task = parseTaskResponse(await response.json().catch(() => undefined))
   if (!task) throw new TaskApiError('invalid-response', 'The API returned a task in an unexpected format.')
   return task
+}
+
+function parseReviewResponse(raw: unknown): CodingReview | undefined {
+  if (!isRecord(raw) || !isOneOf(CODING_VERDICTS, raw.verdict)) return undefined
+  const { feedback, followUp } = raw
+  if (typeof feedback !== 'string' || feedback.trim() === '' || feedback.length > 2000) return undefined
+  if (followUp !== null && followUp !== undefined && (typeof followUp !== 'string' || followUp.length > 600)) return undefined
+  return { verdict: raw.verdict, feedback, followUp: typeof followUp === 'string' && followUp.trim() !== '' ? followUp : null }
+}
+
+/** Asks the API to review a Daily Coding answer. */
+export async function requestCodeReview(config: AiBackendConfig, body: CodeReviewRequest): Promise<CodingReview> {
+  const response = await call(config, '/v1/coding/review', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const review = parseReviewResponse(await response.json().catch(() => undefined))
+  if (!review) throw new TaskApiError('invalid-response', 'The API returned a review in an unexpected format.')
+  return review
 }

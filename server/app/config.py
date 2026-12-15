@@ -29,6 +29,9 @@ class Settings:
     model: str = "claude-opus-5-5"
     generations_per_hour: int = 5
     generations_per_day: int = 10
+    # Code reviews are short and interactive, so they get their own, larger budget.
+    reviews_per_hour: int = 20
+    reviews_per_day: int = 40
     auth_failures_per_minute: int = 10
     enable_docs: bool = False
 
@@ -52,6 +55,8 @@ def load_settings() -> Settings:
         model=os.environ.get("DAYLIGHT_MODEL", "claude-opus-5-5"),
         generations_per_hour=_int_env("GENERATIONS_PER_HOUR", 5),
         generations_per_day=_int_env("GENERATIONS_PER_DAY", 10),
+        reviews_per_hour=_int_env("REVIEWS_PER_HOUR", 20),
+        reviews_per_day=_int_env("REVIEWS_PER_DAY", 40),
         auth_failures_per_minute=_int_env("AUTH_FAILURES_PER_MINUTE", 10),
         enable_docs=os.environ.get("ENABLE_DOCS", "") == "1",
     )

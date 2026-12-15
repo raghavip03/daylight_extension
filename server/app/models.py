@@ -16,6 +16,8 @@ Category = Literal["career", "college", "research", "learning"]
 MAX_COMPANIES = 50
 MAX_COLLEGES = 20
 MAX_RECENT_TASKS = 14
+MAX_NOTES = 7
+MAX_NOTE_LENGTH = 2000
 
 
 class _Strict(BaseModel):
@@ -44,6 +46,12 @@ class PastTask(_Strict):
     date: dt.date
 
 
+class NoteContext(_Strict):
+    # The local date the note was written for.
+    date: dt.date
+    text: str = Field(min_length=1, max_length=MAX_NOTE_LENGTH)
+
+
 CategoryWeight = Literal["more", "normal", "less"]
 
 
@@ -63,6 +71,8 @@ class TaskContext(_Strict):
     companies: list[CompanyContext] = Field(default_factory=list, max_length=MAX_COMPANIES)
     colleges: list[CollegeContext] = Field(default_factory=list, max_length=MAX_COLLEGES)
     recent_tasks: list[PastTask] = Field(default_factory=list, max_length=MAX_RECENT_TASKS)
+    # The person's own daily notes, newest first. Empty when they turned notes off.
+    notes: list[NoteContext] = Field(default_factory=list, max_length=MAX_NOTES)
     preferences: Preferences = Field(default_factory=Preferences)
 
 

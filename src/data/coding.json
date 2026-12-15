@@ -1,0 +1,639 @@
+[
+  {
+    "id": "bo-01-nested-loops",
+    "chapter": "Big O",
+    "topic": "Counting nested loops",
+    "kind": "choice",
+    "title": "Time complexity of a triangle loop",
+    "prompt": "What is the time complexity of this function in terms of `n`?",
+    "code": "def count_pairs(n):\n    count = 0\n    for i in range(n):\n        for j in range(i, n):\n            count += 1\n    return count",
+    "options": [
+      "O(n)",
+      "O(n log n)",
+      "O(n^2)",
+      "O(2^n)"
+    ],
+    "answer": "O(n^2)",
+    "hint": "Add up how many times the inner loop runs for i = 0, 1, 2, ...",
+    "explanation": "The inner loop runs n, n-1, ..., 1 times: about n^2/2 steps in total. Constants are dropped, so it's O(n^2)."
+  },
+  {
+    "id": "bo-02-halving",
+    "chapter": "Big O",
+    "topic": "Halving loops",
+    "kind": "predict",
+    "title": "How many times can you halve 16?",
+    "prompt": "What does this print?",
+    "code": "n = 16\nsteps = 0\nwhile n > 1:\n    n //= 2\n    steps += 1\nprint(steps)",
+    "answer": "4",
+    "hint": "16 → 8 → 4 → 2 → 1. Count the arrows.",
+    "explanation": "Each pass halves n, so the loop runs log2(n) times. Any loop that halves (or doubles) its way to the end is O(log n), which is why binary search is fast."
+  },
+  {
+    "id": "bo-03-list-membership",
+    "chapter": "Big O",
+    "topic": "Hidden costs of `in`",
+    "kind": "choice",
+    "title": "A loop with a hidden inner loop",
+    "prompt": "`seen` is a list that grows to `n` items. What is the overall time complexity?",
+    "code": "def has_duplicate(nums):\n    seen = []\n    for x in nums:\n        if x in seen:\n            return True\n        seen.append(x)\n    return False",
+    "options": [
+      "O(n)",
+      "O(n log n)",
+      "O(n^2)",
+      "O(1)"
+    ],
+    "answer": "O(n^2)",
+    "hint": "How does Python answer `x in some_list`?",
+    "explanation": "`x in seen` scans the list, which is O(n) on its own, and it runs inside a loop of n items: O(n^2). The same check on a set is O(1) on average."
+  },
+  {
+    "id": "bo-04-set-fix",
+    "chapter": "Big O",
+    "topic": "Choosing the right container",
+    "kind": "fill",
+    "title": "Make the duplicate check O(n)",
+    "prompt": "Fill in the blank so membership checks are O(1) on average and the function runs in O(n).",
+    "code": "def has_duplicate(nums):\n    seen = ____\n    for x in nums:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False",
+    "answer": "set()",
+    "accepted": [],
+    "hint": "`{}` looks right but creates something else.",
+    "explanation": "`set()` creates an empty set with O(1) average `in` and `add`. Careful: `{}` is an empty dict, not a set."
+  },
+  {
+    "id": "bo-05-two-inputs",
+    "chapter": "Big O",
+    "topic": "Different inputs, different variables",
+    "kind": "choice",
+    "title": "Two lists, two sizes",
+    "prompt": "`a` has `n` items and `b` has `m` items. What is the time complexity?",
+    "code": "def common(a, b):\n    lookup = set(b)\n    return [x for x in a if x in lookup]",
+    "options": [
+      "O(n)",
+      "O(n * m)",
+      "O(n + m)",
+      "O(n^2)"
+    ],
+    "answer": "O(n + m)",
+    "hint": "Building the set walks one list; the comprehension walks the other.",
+    "explanation": "Building `set(b)` is O(m) and the comprehension is O(n) with O(1) lookups, so the total is O(n + m). With two inputs, keep both variables instead of calling everything n."
+  },
+  {
+    "id": "as-01-two-sum-pattern",
+    "chapter": "Arrays and Strings",
+    "topic": "Hash map lookups",
+    "kind": "choice",
+    "title": "Pick the pattern: pair that sums to a target",
+    "prompt": "Given an unsorted list of numbers and a target, return the indices of two numbers that add up to the target, in a single pass. Which approach fits best?",
+    "options": [
+      "Hash map from value to index, checking target - x as you go",
+      "Two pointers from both ends",
+      "Sliding window",
+      "Binary search for each element"
+    ],
+    "answer": "Hash map from value to index, checking target - x as you go",
+    "hint": "The list isn't sorted, and you need original indices.",
+    "explanation": "A dict of values seen so far lets you check for `target - x` in O(1), so one pass is O(n). Two pointers needs a sorted list, which would lose the original indices."
+  },
+  {
+    "id": "as-02-palindrome",
+    "chapter": "Arrays and Strings",
+    "topic": "Two pointers",
+    "kind": "fill",
+    "title": "Two pointers meeting in the middle",
+    "prompt": "Fill in the loop condition so this checks whether `s` is a palindrome.",
+    "code": "def is_palindrome(s):\n    left, right = 0, len(s) - 1\n    while ____:\n        if s[left] != s[right]:\n            return False\n        left += 1\n        right -= 1\n    return True",
+    "answer": "left < right",
+    "accepted": [
+      "left <= right",
+      "right > left"
+    ],
+    "hint": "Stop once the pointers meet or cross.",
+    "explanation": "`left < right` stops when the pointers meet. `left <= right` also works (the middle character is compared with itself), but `<` does one less step."
+  },
+  {
+    "id": "as-03-slicing",
+    "chapter": "Arrays and Strings",
+    "topic": "Slicing and sets",
+    "kind": "predict",
+    "title": "Slices, reversal and unique letters",
+    "prompt": "What does this print?",
+    "code": "s = \"interview\"\nprint(s[::-1][:3], s[2:5], len(set(s)))",
+    "answer": "wei ter 7",
+    "hint": "`s[a:b]` includes index a but not b. Indexes start at 0.",
+    "explanation": "Reversed, \"interview\" is \"weivretni\", so the first three letters are \"wei\". `s[2:5]` is indexes 2, 3 and 4: \"ter\". The unique letters are i, n, t, e, r, v, w: 7."
+  },
+  {
+    "id": "as-04-window-pattern",
+    "chapter": "Arrays and Strings",
+    "topic": "Sliding window",
+    "kind": "choice",
+    "title": "Pick the pattern: longest substring without repeats",
+    "prompt": "Find the length of the longest substring with no repeated characters in O(n). Which approach fits best?",
+    "options": [
+      "Sliding window that shrinks from the left when a repeat appears",
+      "Sort the characters, then scan",
+      "Check every substring with two nested loops",
+      "Stack of characters"
+    ],
+    "answer": "Sliding window that shrinks from the left when a repeat appears",
+    "hint": "The answer is a contiguous range that grows and shrinks.",
+    "explanation": "A window [left, right] with a set (or last-seen dict) grows to the right and shrinks from the left on a repeat. Each index enters and leaves once, so it's O(n). Nested loops would be O(n^2) or worse."
+  },
+  {
+    "id": "as-05-anagram",
+    "chapter": "Arrays and Strings",
+    "topic": "Counting with a hash map",
+    "kind": "write",
+    "title": "Write is_anagram",
+    "prompt": "Write `is_anagram(a, b)` that returns `True` if `b` is a rearrangement of the letters in `a`. Aim for O(n) time.",
+    "answer": "from collections import Counter\n\ndef is_anagram(a, b):\n    return len(a) == len(b) and Counter(a) == Counter(b)",
+    "hint": "Count characters in each string, then compare the counts.",
+    "explanation": "Counting characters is O(n), and comparing two Counters is O(k) for k distinct letters. Sorting both strings also works, in O(n log n)."
+  },
+  {
+    "id": "as-06-join",
+    "chapter": "Arrays and Strings",
+    "topic": "Building strings",
+    "kind": "predict",
+    "title": "Building a string with join",
+    "prompt": "What does this print?",
+    "code": "parts = []\nfor i in range(3):\n    parts.append(str(i) * 2)\nprint(\"-\".join(parts))",
+    "answer": "00-11-22",
+    "hint": "`\"1\" * 2` repeats the string.",
+    "explanation": "Each part is the digit repeated twice, and `\"-\".join` puts a dash between the parts. Collecting pieces in a list and joining once is O(n). Repeated `+=` on strings can copy the whole string each time."
+  },
+  {
+    "id": "as-07-first-unique-bug",
+    "chapter": "Arrays and Strings",
+    "topic": "Off-by-one errors",
+    "kind": "choice",
+    "title": "Find the bug: first unique character",
+    "prompt": "This should return the index of the first character that appears exactly once, or -1. Which line has the bug?",
+    "code": "def first_unique(s):\n    counts = {}\n    for ch in s:\n        counts[ch] = counts.get(ch, 0) + 1\n    for i in range(1, len(s)):\n        if counts[s[i]] == 1:\n            return i\n    return -1",
+    "options": [
+      "counts = {}",
+      "counts[ch] = counts.get(ch, 0) + 1",
+      "for i in range(1, len(s)):",
+      "return -1"
+    ],
+    "answer": "for i in range(1, len(s)):",
+    "hint": "Try it on \"abb\".",
+    "explanation": "`range(1, len(s))` skips index 0, so `first_unique(\"abb\")` returns -1 instead of 0. Use `range(len(s))`, or `for i, ch in enumerate(s)`."
+  },
+  {
+    "id": "ll-01-middle-pattern",
+    "chapter": "Linked Lists",
+    "topic": "Fast and slow pointers",
+    "kind": "choice",
+    "title": "Pick the pattern: middle of a linked list",
+    "prompt": "Find the middle node of a singly linked list in one pass, without knowing its length. Which approach fits?",
+    "options": [
+      "Fast and slow pointers: one moves two steps, the other one step",
+      "Store all nodes in a list and index the middle",
+      "Recursion to the end, then count back",
+      "Reverse the list first"
+    ],
+    "answer": "Fast and slow pointers: one moves two steps, the other one step",
+    "hint": "If one runner is twice as fast, where is the slow one when the fast one finishes?",
+    "explanation": "When the fast pointer reaches the end, the slow pointer has gone half as far. One pass and O(1) memory. A list of nodes also works, but uses O(n) memory."
+  },
+  {
+    "id": "ll-02-reverse",
+    "chapter": "Linked Lists",
+    "topic": "Reversing pointers",
+    "kind": "fill",
+    "title": "Reverse a linked list in place",
+    "prompt": "Fill in the blank to reverse the list and return the new head.",
+    "code": "def reverse(head):\n    prev = None\n    while head:\n        nxt = head.next\n        head.next = ____\n        prev = head\n        head = nxt\n    return prev",
+    "answer": "prev",
+    "accepted": [],
+    "hint": "Each node should point back at the node before it.",
+    "explanation": "Point the current node back at `prev`, then move both pointers forward. Saving `nxt` first is what keeps you from losing the rest of the list."
+  },
+  {
+    "id": "ll-03-runner",
+    "chapter": "Linked Lists",
+    "topic": "Fast and slow pointers",
+    "kind": "predict",
+    "title": "Where does the slow pointer stop?",
+    "prompt": "What does this print?",
+    "code": "class Node:\n    def __init__(self, val, next=None):\n        self.val, self.next = val, next\n\nhead = Node(1, Node(2, Node(3, Node(4, Node(5)))))\nslow = fast = head\nwhile fast and fast.next:\n    slow, fast = slow.next, fast.next.next\nprint(slow.val)",
+    "answer": "3",
+    "hint": "Track (slow, fast) after each loop: (2, 3), then ...",
+    "explanation": "After one step slow is at 2 and fast at 3; after two, slow is at 3 and fast at 5. Fast has no next, so the loop stops with slow on the middle node, 3."
+  },
+  {
+    "id": "ll-04-cycle-pattern",
+    "chapter": "Linked Lists",
+    "topic": "Cycle detection",
+    "kind": "choice",
+    "title": "Pick the pattern: does the list loop?",
+    "prompt": "Detect whether a singly linked list has a cycle using O(1) extra memory. Which approach fits?",
+    "options": [
+      "Keep a set of visited nodes",
+      "Fast and slow pointers that meet if there is a loop",
+      "Sort the node values and look for repeats",
+      "Count nodes until you reach None"
+    ],
+    "answer": "Fast and slow pointers that meet if there is a loop",
+    "hint": "One of these needs memory proportional to the list; one never finishes on a loop.",
+    "explanation": "In a loop, the fast pointer gains one step per move and must land on the slow one (Floyd's algorithm). A visited set works too, but needs O(n) memory, and counting to None never ends on a cycle."
+  },
+  {
+    "id": "ll-05-remove",
+    "chapter": "Linked Lists",
+    "topic": "Dummy head",
+    "kind": "write",
+    "title": "Write remove_value",
+    "prompt": "Write `remove_value(head, target)` that removes every node whose `val` equals `target` and returns the new head. Nodes have `val` and `next`. A dummy node in front of the head avoids special cases.",
+    "answer": "def remove_value(head, target):\n    dummy = Node(0, head)\n    cur = dummy\n    while cur.next:\n        if cur.next.val == target:\n            cur.next = cur.next.next\n        else:\n            cur = cur.next\n    return dummy.next",
+    "hint": "Look at `cur.next` instead of `cur`, so you can unlink a node without going back.",
+    "explanation": "The dummy node means the real head is never a special case. Only advance `cur` when you keep the next node; otherwise two matches in a row are missed."
+  },
+  {
+    "id": "sq-01-brackets-pattern",
+    "chapter": "Stacks and Queues",
+    "topic": "Stacks",
+    "kind": "choice",
+    "title": "Pick the pattern: balanced brackets",
+    "prompt": "Check whether a string like `([]{})` has balanced brackets. Which data structure fits?",
+    "options": [
+      "Stack",
+      "Queue",
+      "Heap",
+      "Sorted list"
+    ],
+    "answer": "Stack",
+    "hint": "The most recently opened bracket must close first.",
+    "explanation": "Last opened, first closed is exactly last-in, first-out. Push openers, and on a closer pop and check it matches."
+  },
+  {
+    "id": "sq-02-deque",
+    "chapter": "Stacks and Queues",
+    "topic": "Queues with deque",
+    "kind": "fill",
+    "title": "Take from the front of a queue in O(1)",
+    "prompt": "Fill in the method name that removes and returns the front item in O(1).",
+    "code": "from collections import deque\n\nqueue = deque([1, 2, 3])\nqueue.append(4)\nfirst = queue.____()",
+    "answer": "popleft",
+    "accepted": [],
+    "hint": "`pop()` takes from the right end.",
+    "explanation": "`deque.popleft()` is O(1). With a plain list, `list.pop(0)` shifts every remaining item, which is O(n)."
+  },
+  {
+    "id": "sq-03-stack",
+    "chapter": "Stacks and Queues",
+    "topic": "Stacks with lists",
+    "kind": "predict",
+    "title": "Push, pop, push",
+    "prompt": "What does this print?",
+    "code": "stack = []\nfor ch in \"abc\":\n    stack.append(ch)\nstack.pop()\nstack.append(\"d\")\nprint(\"\".join(stack), stack[-1])",
+    "answer": "abd d",
+    "hint": "`pop()` removes the last item pushed.",
+    "explanation": "After pushing a, b, c, `pop()` removes c. Pushing d gives [a, b, d], and `stack[-1]` peeks at the top without removing it."
+  },
+  {
+    "id": "sq-04-monotonic-pattern",
+    "chapter": "Stacks and Queues",
+    "topic": "Monotonic stack",
+    "kind": "choice",
+    "title": "Pick the pattern: next warmer day",
+    "prompt": "For each day's temperature, find how many days you wait until a warmer day, in O(n). Which approach fits?",
+    "options": [
+      "Monotonic stack of indices with decreasing temperatures",
+      "For each day, scan forward until a warmer one",
+      "Sort the temperatures",
+      "Min-heap of temperatures"
+    ],
+    "answer": "Monotonic stack of indices with decreasing temperatures",
+    "hint": "Days still waiting for a warmer day form a decreasing sequence.",
+    "explanation": "Keep indices of days still waiting. A warmer day pops every cooler day on the stack and fills in their answer. Each index is pushed and popped once, so it's O(n). Scanning forward is O(n^2)."
+  },
+  {
+    "id": "sq-05-balanced",
+    "chapter": "Stacks and Queues",
+    "topic": "Stacks",
+    "kind": "write",
+    "title": "Write is_balanced",
+    "prompt": "Write `is_balanced(s)` that returns `True` when the brackets `()`, `[]` and `{}` in `s` are balanced. Ignore all other characters.",
+    "answer": "def is_balanced(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in s:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack",
+    "hint": "A dict from closer to opener keeps the matching short. Check the stack at the end too.",
+    "explanation": "Push openers; on a closer, the stack must be non-empty and its top must match. At the end, leftover openers mean unbalanced. O(n) time, O(n) space."
+  },
+  {
+    "id": "tg-01-bfs-pattern",
+    "chapter": "Trees and Graphs",
+    "topic": "Breadth-first search",
+    "kind": "choice",
+    "title": "Pick the pattern: fewest moves on a grid",
+    "prompt": "Find the fewest moves from the start to the exit on a grid with walls, where every move costs the same. Which approach fits?",
+    "options": [
+      "Breadth-first search",
+      "Depth-first search",
+      "Dijkstra with a heap",
+      "Binary search"
+    ],
+    "answer": "Breadth-first search",
+    "hint": "Which search explores everything 1 move away before anything 2 moves away?",
+    "explanation": "BFS visits cells in order of distance, so the first time it reaches the exit is the shortest path. DFS can find a path, not the shortest one. Dijkstra works but is only needed when moves have different costs."
+  },
+  {
+    "id": "tg-02-depth",
+    "chapter": "Trees and Graphs",
+    "topic": "Recursion on trees",
+    "kind": "fill",
+    "title": "Maximum depth of a binary tree",
+    "prompt": "Fill in the return value so this returns the number of nodes on the longest root-to-leaf path.",
+    "code": "def max_depth(node):\n    if node is None:\n        return 0\n    return ____",
+    "answer": "1 + max(max_depth(node.left), max_depth(node.right))",
+    "accepted": [
+      "max(max_depth(node.left), max_depth(node.right)) + 1",
+      "1 + max(max_depth(node.right), max_depth(node.left))",
+      "max(max_depth(node.right), max_depth(node.left)) + 1"
+    ],
+    "hint": "This node counts as 1, plus the deeper of its two subtrees.",
+    "explanation": "Each node adds 1 to the deeper of its subtrees; an empty tree has depth 0. That's the template for most tree recursion: handle None, combine the children's answers."
+  },
+  {
+    "id": "tg-03-bfs-order",
+    "chapter": "Trees and Graphs",
+    "topic": "Breadth-first search",
+    "kind": "predict",
+    "title": "BFS visiting order",
+    "prompt": "What does this print?",
+    "code": "from collections import deque\n\ngraph = {\"A\": [\"B\", \"C\"], \"B\": [\"D\"], \"C\": [\"D\", \"E\"], \"D\": [], \"E\": []}\nseen, order = {\"A\"}, []\nqueue = deque([\"A\"])\nwhile queue:\n    node = queue.popleft()\n    order.append(node)\n    for nxt in graph[node]:\n        if nxt not in seen:\n            seen.add(nxt)\n            queue.append(nxt)\nprint(\" \".join(order))",
+    "answer": "A B C D E",
+    "hint": "BFS finishes each level before the next. D is reached from B first.",
+    "explanation": "A is visited first; then its neighbors B and C; then D (added once, from B) and E. Marking nodes as seen when they're queued, not when they're visited, stops D being queued twice."
+  },
+  {
+    "id": "tg-04-topo-pattern",
+    "chapter": "Trees and Graphs",
+    "topic": "Topological sort",
+    "kind": "choice",
+    "title": "Pick the pattern: course order",
+    "prompt": "Given courses and their prerequisites, find an order in which to take them all (or report that it's impossible). Which approach fits?",
+    "options": [
+      "Topological sort: repeatedly take courses with no remaining prerequisites",
+      "Sort courses alphabetically",
+      "Binary search on the number of courses",
+      "Breadth-first search from course 0 only"
+    ],
+    "answer": "Topological sort: repeatedly take courses with no remaining prerequisites",
+    "hint": "Prerequisites form a directed graph.",
+    "explanation": "Topological sort (Kahn's algorithm) keeps taking nodes with no incoming edges. If some courses are never freed, there's a cycle and no valid order exists. O(V + E)."
+  },
+  {
+    "id": "tg-05-valid-bst",
+    "chapter": "Trees and Graphs",
+    "topic": "Binary search trees",
+    "kind": "write",
+    "title": "Write is_valid_bst",
+    "prompt": "Write `is_valid_bst(node)` that returns `True` if the tree is a valid binary search tree: every value in a left subtree is smaller than the node, every value in a right subtree larger. Nodes have `val`, `left` and `right`.",
+    "answer": "def is_valid_bst(node, low=float(\"-inf\"), high=float(\"inf\")):\n    if node is None:\n        return True\n    if not low < node.val < high:\n        return False\n    return is_valid_bst(node.left, low, node.val) and is_valid_bst(node.right, node.val, high)",
+    "hint": "Checking only a node's direct children isn't enough. Pass down the allowed range.",
+    "explanation": "Each node must sit inside a (low, high) range set by its ancestors. A common mistake compares a node only with its children, which misses a small value deep in a right subtree."
+  },
+  {
+    "id": "tg-06-inorder",
+    "chapter": "Trees and Graphs",
+    "topic": "Tree traversals",
+    "kind": "predict",
+    "title": "In-order traversal of a BST",
+    "prompt": "What does this print?",
+    "code": "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val, self.left, self.right = val, left, right\n\ndef inorder(n):\n    return inorder(n.left) + [n.val] + inorder(n.right) if n else []\n\nroot = TreeNode(4, TreeNode(2, TreeNode(1), TreeNode(3)), TreeNode(6))\nprint(inorder(root))",
+    "answer": "[1, 2, 3, 4, 6]",
+    "hint": "In-order means: left subtree, node, right subtree.",
+    "explanation": "In-order traversal of a binary search tree visits values in sorted order, a handy check that a tree really is a BST."
+  },
+  {
+    "id": "bm-01-operators",
+    "chapter": "Bit Manipulation",
+    "topic": "Bitwise operators",
+    "kind": "predict",
+    "title": "Four bitwise operations on 12",
+    "prompt": "What does this print? (12 is `0b1100`.)",
+    "code": "x = 12\nprint(x & (x - 1), x >> 2, x & 1, bin(x ^ 5))",
+    "answer": "8 3 0 0b1001",
+    "hint": "Write 11 and 5 in binary, then work column by column.",
+    "explanation": "`12 & 11` is 1100 & 1011 = 1000 = 8: `x & (x - 1)` clears the lowest set bit. `12 >> 2` is 3. `12 & 1` is 0 because 12 is even. `12 ^ 5` is 1100 ^ 0101 = 1001."
+  },
+  {
+    "id": "bm-02-get-bit",
+    "chapter": "Bit Manipulation",
+    "topic": "Reading a bit",
+    "kind": "fill",
+    "title": "Is bit i set?",
+    "prompt": "Fill in the blank so `get_bit(num, i)` returns `True` when bit `i` of `num` is 1.",
+    "code": "def get_bit(num, i):\n    return (____) != 0",
+    "answer": "num & (1 << i)",
+    "accepted": [
+      "(num >> i) & 1",
+      "num >> i & 1",
+      "(1 << i) & num"
+    ],
+    "hint": "Build a mask with a single 1 in position i.",
+    "explanation": "`1 << i` is a mask with only bit i set; `&` with it keeps that one bit. Shifting `num` right by i and masking with 1 works too."
+  },
+  {
+    "id": "bm-03-xor-pattern",
+    "chapter": "Bit Manipulation",
+    "topic": "XOR tricks",
+    "kind": "choice",
+    "title": "Pick the pattern: the number without a twin",
+    "prompt": "Every number in a list appears exactly twice except one. Find it in O(n) time and O(1) extra space.",
+    "options": [
+      "XOR all the numbers together",
+      "Count occurrences in a dict",
+      "Sort, then compare neighbors",
+      "Sum the list and divide by two"
+    ],
+    "answer": "XOR all the numbers together",
+    "hint": "What is `x ^ x`? What is `x ^ 0`?",
+    "explanation": "`x ^ x` is 0 and XOR is order-independent, so every pair cancels and only the single number is left. A dict works but uses O(n) space; sorting is O(n log n)."
+  },
+  {
+    "id": "bm-04-count-ones",
+    "chapter": "Bit Manipulation",
+    "topic": "Clearing the lowest bit",
+    "kind": "write",
+    "title": "Write count_ones",
+    "prompt": "Write `count_ones(n)` that returns how many bits are 1 in a non-negative integer, without `bin()` or `bit_count()`.",
+    "answer": "def count_ones(n):\n    count = 0\n    while n:\n        n &= n - 1\n        count += 1\n    return count",
+    "hint": "`n & (n - 1)` removes exactly one set bit.",
+    "explanation": "Each `n &= n - 1` clears the lowest set bit, so the loop runs once per 1 bit. Checking `n & 1` and shifting right also works, but runs once per bit position."
+  },
+  {
+    "id": "bm-05-power-of-two",
+    "chapter": "Bit Manipulation",
+    "topic": "Bit tricks",
+    "kind": "choice",
+    "title": "Power of two in O(1)",
+    "prompt": "Which expression is `True` exactly when the positive integer `n` is a power of two?",
+    "options": [
+      "n % 2 == 0",
+      "n & (n - 1) == 0",
+      "n >> 1 == n // 2",
+      "n ^ 1 == 0"
+    ],
+    "answer": "n & (n - 1) == 0",
+    "hint": "A power of two has exactly one bit set.",
+    "explanation": "Clearing the lowest set bit of a power of two leaves 0. In Python, `&` binds tighter than `==`, so this reads as `(n & (n - 1)) == 0`. In C or Java you'd need the parentheses."
+  },
+  {
+    "id": "rd-01-stairs-pattern",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Overlapping subproblems",
+    "kind": "choice",
+    "title": "Pick the pattern: ways to climb stairs",
+    "prompt": "Count the ways to climb `n` stairs taking 1 or 2 steps at a time. Which approach fits?",
+    "options": [
+      "Dynamic programming: ways(n) = ways(n - 1) + ways(n - 2)",
+      "Greedy: always take 2 steps",
+      "Binary search on n",
+      "Two pointers"
+    ],
+    "answer": "Dynamic programming: ways(n) = ways(n - 1) + ways(n - 2)",
+    "hint": "Your last step was either 1 stair or 2 stairs.",
+    "explanation": "The answer for n builds on smaller answers that are reused many times, the signature of DP. With memoization or a loop it's O(n); plain recursion is O(2^n)."
+  },
+  {
+    "id": "rd-02-cache",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Memoization",
+    "kind": "fill",
+    "title": "One decorator from O(2^n) to O(n)",
+    "prompt": "Fill in the decorator so repeated calls are remembered.",
+    "code": "from functools import cache\n\n@____\ndef ways(n):\n    if n <= 1:\n        return 1\n    return ways(n - 1) + ways(n - 2)",
+    "answer": "cache",
+    "accepted": [],
+    "hint": "It's already imported.",
+    "explanation": "`@cache` stores each result by argument, so every `ways(k)` is computed once: O(n) instead of O(2^n). `@lru_cache(maxsize=None)` is the older spelling."
+  },
+  {
+    "id": "rd-03-recursion",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Base cases",
+    "kind": "predict",
+    "title": "Building a list recursively",
+    "prompt": "What does this print?",
+    "code": "def f(n):\n    if n == 0:\n        return []\n    return f(n - 1) + [n]\n\nprint(f(3), len(f(0)))",
+    "answer": "[1, 2, 3] 0",
+    "hint": "Unwind it: f(3) = f(2) + [3] = ...",
+    "explanation": "f(0) is the base case, an empty list. Each level appends its own n after the smaller result, so f(3) is [1, 2, 3]."
+  },
+  {
+    "id": "rd-04-base-case-bug",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Base cases",
+    "kind": "choice",
+    "title": "Find the bug: a missing base case",
+    "prompt": "What happens when you call `power(5, 0)`?",
+    "code": "def power(base, exp):\n    if exp == 1:\n        return base\n    return base * power(base, exp - 1)",
+    "options": [
+      "It returns 1",
+      "It returns 0",
+      "It returns 5",
+      "It recurses until RecursionError"
+    ],
+    "answer": "It recurses until RecursionError",
+    "hint": "Follow exp: 0, -1, -2, ...",
+    "explanation": "exp starts at 0 and only goes down, so it never equals 1 and the recursion never stops. Use `if exp == 0: return 1` as the base case, which also handles exp == 1."
+  },
+  {
+    "id": "rd-05-subsets-pattern",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Backtracking",
+    "kind": "choice",
+    "title": "Pick the pattern: all subsets",
+    "prompt": "Generate every subset of a list of distinct numbers. Which approach fits, and how many subsets are there for n items?",
+    "options": [
+      "Backtracking: include or skip each item, 2^n subsets",
+      "Sliding window, n^2 subsets",
+      "Sort and binary search, n log n subsets",
+      "Heap, n subsets"
+    ],
+    "answer": "Backtracking: include or skip each item, 2^n subsets",
+    "hint": "Each item is either in a subset or not.",
+    "explanation": "Two choices per item gives 2^n subsets, so any approach is at least O(2^n). Backtracking makes the include-or-skip choice explicit and builds each subset once."
+  },
+  {
+    "id": "rd-06-coins",
+    "chapter": "Recursion and Dynamic Programming",
+    "topic": "Bottom-up DP",
+    "kind": "write",
+    "title": "Write min_coins",
+    "prompt": "Write `min_coins(coins, amount)` that returns the fewest coins that add up to `amount`, or -1 if it can't be done. You can use each coin value any number of times.",
+    "answer": "def min_coins(coins, amount):\n    best = [0] + [float(\"inf\")] * amount\n    for total in range(1, amount + 1):\n        for coin in coins:\n            if coin <= total:\n                best[total] = min(best[total], best[total - coin] + 1)\n    return best[amount] if best[amount] != float(\"inf\") else -1",
+    "hint": "best[t] = 1 + the smallest best[t - coin]. Greedy fails for coins [1, 3, 4] and amount 6.",
+    "explanation": "Bottom-up DP fills best[0..amount], each from smaller totals: O(amount × coins). Greedy (largest coin first) gives 4 + 1 + 1 for 6, but 3 + 3 is better."
+  },
+  {
+    "id": "ss-01-binary-search",
+    "chapter": "Sorting and Searching",
+    "topic": "Binary search",
+    "kind": "fill",
+    "title": "The binary search loop condition",
+    "prompt": "Fill in the loop condition so this finds `target` in the sorted list `nums`, or returns -1.",
+    "code": "def binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while ____:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1",
+    "answer": "lo <= hi",
+    "accepted": [
+      "hi >= lo"
+    ],
+    "hint": "With `hi = len(nums) - 1`, hi is a valid index. What if lo == hi?",
+    "explanation": "`lo <= hi` keeps searching while one element is left. `lo < hi` would miss a one-element range, e.g. `binary_search([4], 4)` would return -1."
+  },
+  {
+    "id": "ss-02-sort-key",
+    "chapter": "Sorting and Searching",
+    "topic": "Sorting with keys",
+    "kind": "predict",
+    "title": "Sorting by two keys",
+    "prompt": "What does this print?",
+    "code": "people = [(\"ana\", 31), (\"bo\", 25), (\"cy\", 31)]\npeople.sort(key=lambda p: (-p[1], p[0]))\nprint([name for name, _ in people])",
+    "answer": "['ana', 'cy', 'bo']",
+    "hint": "The key sorts by age descending (note the minus), then name ascending.",
+    "explanation": "Tuples compare element by element. `-p[1]` puts older people first, and ties on age fall back to the name. A key tuple is the Pythonic way to sort on several fields."
+  },
+  {
+    "id": "ss-03-intervals-pattern",
+    "chapter": "Sorting and Searching",
+    "topic": "Sort then sweep",
+    "kind": "choice",
+    "title": "Pick the pattern: merge meeting times",
+    "prompt": "Merge all overlapping meeting intervals like [1, 3], [2, 6], [8, 10]. Which approach fits?",
+    "options": [
+      "Sort by start time, then sweep and extend the last merged interval",
+      "Compare every pair of intervals",
+      "Binary search for each interval",
+      "Stack of end times without sorting"
+    ],
+    "answer": "Sort by start time, then sweep and extend the last merged interval",
+    "hint": "Once sorted by start, an interval can only overlap the one just before it.",
+    "explanation": "After sorting by start (O(n log n)), one pass merges each interval into the previous one if they overlap. Comparing every pair is O(n^2) and still needs repeated merging."
+  },
+  {
+    "id": "ss-04-bisect",
+    "chapter": "Sorting and Searching",
+    "topic": "bisect",
+    "kind": "predict",
+    "title": "bisect_left vs bisect_right",
+    "prompt": "What does this print?",
+    "code": "import bisect\n\nnums = [1, 3, 3, 5]\nprint(bisect.bisect_left(nums, 3), bisect.bisect_right(nums, 3), bisect.bisect_left(nums, 4))",
+    "answer": "1 3 3",
+    "hint": "Both return an insertion point. Left goes before equal items, right goes after them.",
+    "explanation": "`bisect_left(nums, 3)` is 1, before the first 3. `bisect_right(nums, 3)` is 3, after the last 3. 4 would be inserted at index 3. Right minus left (3 - 1) counts the 3s in O(log n)."
+  },
+  {
+    "id": "ss-05-merge-intervals",
+    "chapter": "Sorting and Searching",
+    "topic": "Sort then sweep",
+    "kind": "write",
+    "title": "Write merge_intervals",
+    "prompt": "Write `merge_intervals(intervals)` that merges overlapping `[start, end]` intervals and returns them sorted by start. Intervals that touch, like [1, 2] and [2, 3], count as overlapping.",
+    "answer": "def merge_intervals(intervals):\n    merged = []\n    for start, end in sorted(intervals):\n        if merged and start <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], end)\n        else:\n            merged.append([start, end])\n    return merged",
+    "hint": "Sort first. Then compare each start with the end of the last merged interval.",
+    "explanation": "Sorting makes overlaps adjacent. Use `max` for the new end, since a later interval can sit entirely inside the previous one ([1, 4] and [2, 3])."
+  }
+]

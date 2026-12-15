@@ -40,3 +40,10 @@ export function daysUntil(dateKey: string, from: Date = new Date()): number | nu
   // Math.round absorbs the 23/25-hour days around daylight-saving changes.
   return Math.round((target.getTime() - today.getTime()) / 86_400_000)
 }
+
+/** The local date key `days` after a YYYY-MM-DD key (negative goes back). Safe across DST changes. */
+export function addDays(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  // Noon avoids landing on the wrong day when a DST change shifts the clock by an hour.
+  return toLocalDateKey(new Date(y, m - 1, d + days, 12))
+}

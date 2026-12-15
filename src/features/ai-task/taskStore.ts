@@ -2,6 +2,8 @@ import { readValue, TAB_ID, type StorageKey } from '../../services/storage'
 import { COLLEGES_KEY, DEFAULT_COLLEGES } from '../colleges/collegesStore'
 import { COMPANIES_KEY } from '../companies/companiesStore'
 import { EMPTY_TASK_STATE } from './taskEngine'
+import { loadRecentNotes } from '../notes/notesStore'
+import { toLocalDateKey } from '../../utils/date'
 import { buildTaskContext } from './taskContext'
 import {
   CATEGORY_WEIGHTS,
@@ -82,6 +84,7 @@ export const DAILY_TASK_KEY: StorageKey<DailyTaskState> = {
 export const DEFAULT_PREFERENCES: TaskPreferences = {
   categories: { career: 'normal', college: 'normal', research: 'normal', learning: 'normal' },
   maxMinutes: 15,
+  useNotes: true,
 }
 
 function isMaxMinutes(value: unknown): value is MaxMinutes {
@@ -95,19 +98,27 @@ function weightOf(categories: Record<string, unknown>, category: TaskCategory): 
 
 function parsePreferences(raw: unknown): TaskPreferences | undefined {
   if (!isRecord(raw) || !isRecord(raw.categories) || !isMaxMinutes(raw.maxMinutes)) return undefined
+  if (typeof raw.useNotes !== 'boolean') return undefined
   const career = weightOf(raw.categories, 'career')
   const college = weightOf(raw.categories, 'college')
   const research = weightOf(raw.categories, 'research')
   const learning = weightOf(raw.categories, 'learning')
   if (!career || !college || !research || !learning) return undefined
-  return { categories: { career, college, research, learning }, maxMinutes: raw.maxMinutes }
+  return { categories: { career, college, research, learning }, maxMinutes: raw.maxMinutes, useNotes: raw.useNotes }
+}
+
+/** v1 had no notes setting: keep every choice and turn notes on (the default). */
+function migratePreferences(data: unknown, fromVersion: number): unknown {
+  if (fromVersion === 1 && isRecord(data)) return { ...data, useNotes: true }
+  return undefined
 }
 
 export const TASK_PREFERENCES_KEY: StorageKey<TaskPreferences> = {
   name: 'taskPreferences',
-  version: 1,
+  version: 2,
   sync: true,
   parse: parsePreferences,
+  migrate: migratePreferences,
 }
 
 function parseConfig(raw: unknown): AiBackendConfig | null | undefined {
@@ -146,7 +157,7 @@ async function readOr<T>(key: StorageKey<T>, fallback: T): Promise<T> {
 }
 
 /**
- * Reads the latest companies, colleges, task history and preferences straight
+ * Reads the latest companies, colleges, task history, preferences and notes straight
  * from storage (not from React state, which may lag edits made in other cards
  * or tabs) and builds the context for a task request. Missing data falls back
  * to the same defaults the cards display.
@@ -158,5 +169,7 @@ export async function loadTaskContext(today: Date): Promise<TaskContextPayload> 
     readOr(DAILY_TASK_KEY, EMPTY_TASK_STATE),
     readOr(TASK_PREFERENCES_KEY, DEFAULT_PREFERENCES),
   ])
-  return buildTaskContext({ companies, colleges, state, preferences, today })
+  // Notes are only read (and sent) when the person has them turned on.
+  const notes = preferences.useNotes ? await loadRecentNotes(toLocalDateKey(today)) : []
+  return buildTaskContext({ companies, colleges, state, preferences, notes, today })
 }

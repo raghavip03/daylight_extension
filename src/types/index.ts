@@ -74,6 +74,88 @@ export interface MathProgress {
   lastCompletedDate: string | null
 }
 
+export const CODING_KINDS = ['choice', 'fill', 'predict', 'write'] as const
+/** choice: pick one option. fill: type the missing piece (____). predict: type the output. write: write a function. */
+export type CodingKind = (typeof CODING_KINDS)[number]
+
+/** One Daily Coding exercise (src/data/coding.json, generated and verified by scripts/gen_coding.py). */
+export interface CodingExercise {
+  id: string
+  /** Cracking the Coding Interview chapter, e.g. "Arrays and Strings". */
+  chapter: string
+  /** Pattern or fundamental, e.g. "Two pointers". */
+  topic: string
+  kind: CodingKind
+  title: string
+  /** Instructions. Text in `backticks` is shown as code. */
+  prompt: string
+  /** Python shown with the exercise. For `fill`, contains one ____ blank. */
+  code?: string
+  /** For `choice`: the options, one of which equals `answer`. */
+  options?: string[]
+  /** choice: the right option. fill: the missing piece. predict: the exact output. write: a reference solution. */
+  answer: string
+  /** For `fill`: other ways of writing the answer that are also accepted. */
+  accepted?: string[]
+  hint: string
+  explanation: string
+}
+
+export const CODING_VERDICTS = ['correct', 'partly', 'incorrect'] as const
+export type CodingVerdict = (typeof CODING_VERDICTS)[number]
+
+export interface CodingProgress {
+  /** Today's exercise. `since` is the local date it became current; `review` means it's a missed one coming back. */
+  current: { id: string; review: boolean; since: string } | null
+  /** Local date the current exercise was answered, or null while it's still open. */
+  currentDoneDate: string | null
+  /** Exercises answered at least once, in the order they were done. */
+  doneIds: string[]
+  /** Missed exercises and the local date they come back. */
+  reviews: { id: string; due: string }[]
+}
+
+export interface CodingReview {
+  verdict: CodingVerdict
+  feedback: string
+  followUp: string | null
+}
+
+/** One answer in today's conversation: the main answer first, then answers to follow-ups. */
+export interface CodingTurn {
+  answer: string
+  /** null until the review arrives (or if it failed and can be retried). */
+  review: CodingReview | null
+}
+
+/** Today's attempt at the current exercise. Stored on this computer only. */
+export interface CodingSession {
+  /** `${exerciseId}@${since}`: a new attempt (e.g. a later review) starts a new session. */
+  key: string
+  /** The exact local check of the main answer. */
+  localCheck: 'correct' | 'incorrect' | 'unchecked'
+  turns: CodingTurn[]
+}
+
+/** Body of POST /v1/coding/review (server/app/coding.py). */
+export interface CodeReviewRequest {
+  exercise: {
+    title: string
+    chapter: string
+    topic: string
+    kind: CodingKind
+    prompt: string
+    code?: string
+    options?: string[]
+    referenceAnswer: string
+    explanation: string
+  }
+  /** Earlier turns today: the main answer, then any follow-ups answered. */
+  history: { answer: string; feedback: string; followUp: string | null }[]
+  answer: string
+  localCheck: CodingSession['localCheck']
+}
+
 export const TASK_CATEGORIES = ['career', 'college', 'research', 'learning'] as const
 export type TaskCategory = (typeof TASK_CATEGORIES)[number]
 
@@ -127,6 +209,8 @@ export type MaxMinutes = (typeof MAX_MINUTES_OPTIONS)[number]
 export interface TaskPreferences {
   categories: Record<TaskCategory, CategoryWeight>
   maxMinutes: MaxMinutes
+  /** Send the last week's daily notes with task requests. */
+  useNotes: boolean
 }
 
 /** Personal context sent with a task request. Built by features/ai-task/taskContext.ts. */
@@ -134,7 +218,10 @@ export interface TaskContextPayload {
   companies: { name: string; status?: CompanyStatus }[]
   colleges: { name: string; program: string; deadline: string | null; status: CollegeStatus }[]
   recentTasks: TaskHistoryEntry[]
-  preferences: TaskPreferences
+  /** Category weights and time limit; `useNotes` stays in the extension. */
+  preferences: Omit<TaskPreferences, 'useNotes'>
+  /** The last week's notes, newest first. Empty when notes are turned off. */
+  notes: { date: string; text: string }[]
 }
 
 /** Persisted Task of the Day state. */
